@@ -684,7 +684,7 @@ function matchPackage(price,isMale,married,custom,rawText){
 var SCHEMES_KEY='miannian_schemes';
 var ACTIVE_SCHEME_KEY='miannian_active_scheme';
 var LEGACY_CUSTOM_KEY='miannian_custom_packages';
-var SCHEME_LIB_BASES=['https://mussokina.github.io/MNYYZS','https://raw.githubusercontent.com/MUSSOKINA/MNYYZS/main'];
+var SCHEME_LIB_BASES=['https://cdn.jsdelivr.net/gh/MUSSOKINA/MNYYZS@main','https://mussokina.github.io/MNYYZS','https://raw.githubusercontent.com/MUSSOKINA/MNYYZS/main'];
 var ACTIVE_SCHEME_MAP=[];
 function todayStr(){try{return new Date().toISOString().slice(0,10)}catch(e){return ''}}
 function genSchemeId(){return 's'+Date.now().toString(36)+Math.floor(Math.random()*46655).toString(36)}
