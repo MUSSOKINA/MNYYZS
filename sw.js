@@ -1,4 +1,4 @@
-const CACHE = "miannian-v15";
+const CACHE = "miannian-v16";
 const URLS = ["index.html","manifest.json","sw.js","cpexcel.js","xlsx.full.min.js","template.xlsx","package-data.js","ai-defaults.js","ai-settings.js"];
 self.addEventListener("install", function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(URLS); }).then(self.skipWaiting()));
