@@ -1,0 +1,12 @@
+{
+  "updated": "2026-12-01",
+  "schemes": [
+    {
+      "name": "默认方案·2026开门红/年中大促",
+      "region": "通用",
+      "file": "default-2026.json",
+      "updated": "2026-12-01",
+      "count": 64
+    }
+  ]
+}

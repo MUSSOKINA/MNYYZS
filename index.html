@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<title>MN预约助手</title>
+<style>
+/* ============ Design tokens (values updated; legacy names preserved for JS) ============ */
+:root{
+--primary:#0F766E;--primary-dark:#0B5B55;--primary-light:#E6F2F1;--primary-subtle:#E6F2F1;
+--bg:#F4F6F7;--card:#FFFFFF;--surface-2:#EDF1F2;
+--text:#16232B;--text-secondary:#516069;--muted:#516069;--meta:#66757D;
+--border:#D5DDE0;--border-subtle:#E6EBED;--border-input:#86949B;
+--success:#15803D;--success-subtle:#E7F4EC;
+--warn:#B45309;--warn-subtle:#FDF3E3;
+--error:#B91C1C;--danger-subtle:#FCEBEA;
+--scrim:rgba(22,35,43,.45);--press:rgba(22,35,43,.08);
+--r-xs:4px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;--radius:var(--r-md);
+--s-1:2px;--s-2:4px;--s-3:8px;--s-4:12px;--s-5:16px;--s-6:20px;--s-7:24px;--s-8:32px;--s-9:40px;--s-10:48px;--s-11:56px;--s-12:64px;
+--t-xs:12px;--t-sm:13px;--t-md:15px;--t-lg:17px;--t-xl:20px;--t-2xl:24px;
+--lh-tight:1.25;--lh-snug:1.4;--lh-normal:1.55;--lh-loose:1.7;
+--tr-tight:-0.01em;--tr-normal:0;--tr-wide:.01em;--tr-caps:.06em;
+--elev-0:none;--elev-1:0 0 0 1px var(--border);--elev-2:0 0 0 1px var(--border),0 1px 2px rgba(22,35,43,.06);--elev-3:0 0 0 1px var(--border-subtle),0 -2px 24px rgba(22,35,43,.14);
+--shadow:var(--elev-1);
+--dur-1:100ms;--dur-2:150ms;--dur-3:220ms;--ease:cubic-bezier(.4,0,.2,1);--ease-out:cubic-bezier(.16,1,.3,1);
+--focus-ring:0 0 0 2px var(--card),0 0 0 4px rgba(15,118,110,.55);
+--font:-apple-system,BlinkMacSystemFont,'PingFang SC','HarmonyOS Sans SC','Source Han Sans SC','Noto Sans SC','Microsoft YaHei',sans-serif;
+--font-num:ui-monospace,'SF Mono','Roboto Mono',Menlo,Consolas,monospace}
+/* ============ base ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{font-family:var(--font);font-size:var(--t-md);background:var(--bg);color:var(--text);line-height:var(--lh-normal);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-weight:600;line-height:var(--lh-tight)}
+:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.hint-center{text-align:center}
+/* ============ icons ============ */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ic{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.ic-16{width:16px;height:16px}.ic-20{width:20px;height:20px}.ic-24{width:24px;height:24px}
+/* ============ header ============ */
+.app-header{background:var(--card);border-bottom:1px solid var(--border);padding:var(--s-4) var(--s-5);padding-top:calc(var(--s-4) + env(safe-area-inset-top));position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:var(--s-2)}
+.app-brand{display:flex;align-items:center;gap:var(--s-3);flex:1;min-width:0}
+.app-logo{width:34px;height:34px;flex:none;background:var(--primary-subtle);color:var(--primary);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center}
+.app-header h1{font-size:var(--t-lg);letter-spacing:var(--tr-tight)}
+.app-header .subtitle{font-size:var(--t-xs);color:var(--meta);margin-top:2px;display:flex;align-items:center;gap:var(--s-2);line-height:var(--lh-snug)}
+.ver{background:var(--surface-2);color:var(--muted);padding:1px 6px;border-radius:var(--r-xs);font-size:var(--t-xs);font-weight:600;font-family:var(--font-num);letter-spacing:var(--tr-wide)}
+.icon-btn{color:var(--muted);border-radius:var(--r-sm);min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.icon-btn:active{background:var(--surface-2);color:var(--text)}
+/* ============ layout ============ */
+.container{padding:var(--s-4);max-width:600px;margin:0 auto;padding-bottom:calc(var(--s-7) + env(safe-area-inset-bottom))}
+@media(min-width:480px){.container{padding:var(--s-5);padding-bottom:calc(var(--s-8) + env(safe-area-inset-bottom))}}
+/* ============ card ============ */
+.card{background:var(--card);border-radius:var(--r-md);box-shadow:var(--elev-1);margin-bottom:var(--s-4);overflow:hidden}
+.card-header{padding:var(--s-4) var(--s-5) var(--s-3);display:flex;align-items:center;gap:var(--s-3);font-size:var(--t-md);font-weight:600;color:var(--text)}
+.card-header>.ic{color:var(--meta)}
+.card-title{letter-spacing:var(--tr-tight)}
+.card-body{padding:0 var(--s-5) var(--s-5)}
+.card-body>.btn{margin-top:var(--s-4)}
+.card-hint{margin-left:auto;font-size:var(--t-sm);font-weight:400;color:var(--meta)}
+.card-reveal{animation:cardIn var(--dur-3) var(--ease-out) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ============ step marker ============ */
+.step{width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--t-xs);font-weight:600;font-family:var(--font-num);line-height:1;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.step .ic{width:12px;height:12px;stroke-width:3;vertical-align:0}
+.step-idle{border:1.5px solid var(--border);color:var(--meta)}
+.step-active{border:1.5px solid var(--primary);color:var(--primary)}
+.step-done{background:var(--primary);border:1.5px solid var(--primary);color:var(--card)}
+/* ============ badges ============ */
+.count-badge{margin-left:auto;background:var(--primary-subtle);color:var(--primary);border-radius:var(--r-pill);padding:2px var(--s-3);font-size:var(--t-xs);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge-warn{display:inline-flex;align-items:center;gap:var(--s-2);background:var(--card);color:var(--warn);border:1px solid var(--warn);border-radius:var(--r-pill);padding:1px var(--s-3);font-size:var(--t-xs);font-weight:600;flex:none}
+/* ============ form ============ */
+textarea,.input-field{width:100%;padding:10px var(--s-4);border:1.5px solid var(--border-input);border-radius:var(--r-sm);font-size:var(--t-md);font-family:var(--font);line-height:var(--lh-snug);outline:none;background:var(--card);color:var(--text);transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+textarea:focus,.input-field:focus{border-color:var(--primary)}
+textarea:focus-visible,.input-field:focus-visible{border-color:var(--primary);box-shadow:var(--focus-ring)}
+textarea{resize:vertical;min-height:132px;line-height:var(--lh-loose)}
+.input-field{height:46px}
+select.input-field{-webkit-appearance:none;appearance:none}
+.field-select{position:relative;display:block}
+.field-select select.input-field{padding-right:var(--s-9)}
+.field-select>.ic{position:absolute;right:var(--s-4);top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.field-row{display:flex;gap:var(--s-3)}
+.form-group,.ai-form-group{margin-bottom:var(--s-4)}
+.form-group label,.ai-form-group label{display:block;font-size:var(--t-sm);color:var(--muted);margin-bottom:var(--s-2);font-weight:500}
+.ai-form-group .input-field{margin-bottom:0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4)}
+.input-hint{font-size:var(--t-sm);color:var(--meta);margin-top:var(--s-2);line-height:var(--lh-snug)}
+.key-toggle{flex:none;width:46px;min-height:46px;border:1.5px solid var(--border-input);border-radius:var(--r-sm);background:var(--card);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.key-toggle:active{background:var(--surface-2);color:var(--text)}
+/* input area helpers */
+.input-area-wrap{position:relative}
+.input-area-wrap textarea{padding-right:var(--s-9)}
+.input-clear{position:absolute;top:var(--s-3);right:var(--s-3);width:32px;height:32px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--surface-2);cursor:pointer;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.input-clear:active{background:var(--press);color:var(--text)}
+.input-clear[hidden]{display:none}
+.example-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:var(--s-3)}
+.example-label{font-size:var(--t-sm);color:var(--meta)}
+.example-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 var(--s-3);border-radius:var(--r-pill);border:1px solid var(--border);background:var(--card);color:var(--primary);font-size:var(--t-sm);font-weight:500;cursor:pointer;transition:background-color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.example-chip:active{background:var(--primary-subtle)}
+/* ============ buttons ============ */
+.btn{display:flex;align-items:center;justify-content:center;gap:var(--s-3);width:100%;padding:var(--s-4);border:none;border-radius:var(--r-sm);font-size:var(--t-md);font-weight:600;letter-spacing:var(--tr-tight);cursor:pointer;min-height:48px;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.btn:disabled,.btn[disabled]{opacity:.5;cursor:not-allowed;pointer-events:none}
+.btn-primary{background:var(--primary);color:var(--card)}
+.btn-primary:active{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:var(--card)}
+.btn-success:active{filter:brightness(.92)}
+.btn-outline{background:var(--card);border:1.5px solid var(--primary);color:var(--primary)}
+.btn-outline:active{background:var(--primary-subtle)}
+.btn-sm{width:auto;flex:none;padding:0 var(--s-4);font-size:var(--t-sm);min-height:44px}
+.btn-group{display:flex;gap:var(--s-3);margin-top:var(--s-4)}
+.btn-group .btn{flex:1}
+/* ============ detect chips ============ */
+.chip-row{display:flex;flex-wrap:wrap;gap:var(--s-3)}
+.chip{display:inline-flex;align-items:center;gap:var(--s-2);border-radius:var(--r-sm);padding:0 var(--s-2) 0 var(--s-4);font-size:var(--t-sm);min-height:44px}
+.chip-ok{background:var(--primary-subtle);color:var(--primary)}
+.chip-miss{background:var(--danger-subtle);color:var(--error)}
+.chip-label{font-weight:500}
+.chip-value{font-weight:600}
+.chip-value.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.chip-edit{font-size:var(--t-sm);font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-width:44px;min-height:44px;padding:0 var(--s-2);border-radius:var(--r-xs)}
+.chip-edit:active{background:var(--press)}
+/* ============ result summary ============ */
+.result-summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);background:var(--surface-2);color:var(--muted);border-radius:var(--r-sm);padding:var(--s-3) var(--s-4);font-size:var(--t-sm);line-height:var(--lh-snug);margin-bottom:var(--s-4)}
+.result-summary b{color:var(--text);font-weight:600;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.result-summary.has-warn{background:var(--warn-subtle);color:var(--warn)}
+.result-summary.has-warn b{color:var(--warn)}
+.sum-sep{color:var(--border-input)}
+.sum-jump{margin-left:auto;display:inline-flex;align-items:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-2);border-radius:var(--r-xs);color:var(--warn);font-size:var(--t-sm);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.sum-jump:active{background:var(--press)}
+/* ============ person card ============ */
+.p-card{background:var(--card);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:var(--s-4);margin-bottom:var(--s-3);transition:background-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.p-card-warn{background:var(--warn-subtle);border-color:transparent;box-shadow:0 0 0 1px var(--warn)}
+.p-head{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-3);flex-wrap:wrap}
+.p-idx{flex:none;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:var(--t-sm);font-weight:600;color:var(--meta)}
+.p-idx-total{color:var(--border-input);font-weight:400}
+.p-name{font-size:var(--t-lg);letter-spacing:var(--tr-tight);min-width:0;word-break:break-word}
+.p-actions{margin-left:auto;display:flex;gap:var(--s-2)}
+.act-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;min-width:44px;padding:0 var(--s-3);border-radius:var(--r-sm);font-size:var(--t-sm);font-weight:600;color:var(--primary);cursor:pointer;transition:background-color var(--dur-2) var(--ease)}
+.act-btn:active{background:var(--surface-2)}
+.act-danger{color:var(--error)}
+.act-danger:active{background:var(--danger-subtle)}
+.p-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--s-2) var(--s-5);font-size:var(--t-sm);align-items:baseline}
+.p-key{color:var(--muted);white-space:nowrap}
+.p-val{color:var(--text);min-width:0;word-break:break-word}
+.p-val.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:var(--tr-wide)}
+.p-val.pkg{color:var(--primary);font-weight:600}
+.p-val.miss{color:var(--warn);font-weight:600;display:inline-flex;align-items:center;gap:var(--s-2)}
+.idg+.idg{margin-left:.34em}
+/* ============ empty state ============ */
+.empty-state{text-align:center;padding:var(--s-8) var(--s-5) var(--s-7)}
+.empty-state>.ic{width:40px;height:40px;stroke-width:1.25;color:var(--border-input);margin-bottom:var(--s-4)}
+.empty-title{font-size:var(--t-md);font-weight:600;color:var(--text);margin-bottom:var(--s-2)}
+.empty-desc{font-size:var(--t-sm);color:var(--meta);margin-bottom:var(--s-5);line-height:var(--lh-snug)}
+.empty-state .btn{max-width:260px;margin:0 auto}
+/* ============ toast ============ */
+.toast{position:fixed;left:50%;bottom:calc(var(--s-7) + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:var(--s-4);width:max-content;max-width:min(560px,calc(100vw - 32px));background:var(--text);color:var(--card);padding:var(--s-3) var(--s-5);border-radius:var(--r-sm);box-shadow:var(--elev-3);font-size:var(--t-sm);line-height:var(--lh-snug);z-index:500;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-3) var(--ease),visibility var(--dur-3) var(--ease)}
+.toast.show{opacity:1;visibility:visible;pointer-events:auto}
+.toast-msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.toast-action{flex:none;margin:calc(var(--s-3) * -1) calc(var(--s-2) * -1);padding:0 var(--s-3);min-height:44px;color:var(--card);font-size:var(--t-sm);font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:var(--r-xs);cursor:pointer}
+.toast-action[hidden]{display:none}
+/* ============ spinner ============ */
+.spinner{width:18px;height:18px;flex:none;display:inline-block;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;opacity:.85;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ============ bottom sheet ============ */
+.modal-overlay{position:fixed;inset:0;background:var(--scrim);z-index:300;display:none;justify-content:center;align-items:flex-end}
+.modal-overlay.show{display:flex}
+#aiSettingsOverlay{z-index:400}
+.modal-content,.sheet{background:var(--card);border-radius:var(--r-lg) var(--r-lg) 0 0;width:100%;max-width:600px;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--elev-3);padding:var(--s-5) var(--s-5) calc(var(--s-6) + env(safe-area-inset-bottom));animation:sheetUp var(--dur-3) var(--ease-out)}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-header{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-5)}
+.sheet-title{font-size:var(--t-lg);letter-spacing:var(--tr-tight);flex:1;min-width:0}
+.modal-close{flex:none;min-width:44px;min-height:44px;margin-right:calc(var(--s-2) * -1);display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm);color:var(--muted);cursor:pointer;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.modal-close:active{background:var(--surface-2);color:var(--text)}
+.ai-field{display:block;margin:var(--s-4) 0;font-size:var(--t-sm);font-weight:500;color:var(--muted)}
+.ai-field select,.ai-field input{width:100%;margin-top:var(--s-2);padding:10px var(--s-4);border:1.5px solid var(--border-input);border-radius:var(--r-sm);font-size:var(--t-md);font-family:var(--font);background:var(--card);color:var(--text);min-height:46px;transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.ai-field select:focus,.ai-field input:focus{outline:none;border-color:var(--primary)}
+.ai-field select:focus-visible,.ai-field input:focus-visible{border-color:var(--primary);box-shadow:var(--focus-ring)}
+.input-with-toggle{display:flex;gap:var(--s-3);align-items:center;margin-top:var(--s-2)}
+.input-with-toggle input{flex:1;margin-top:0}
+.ai-actions{display:flex;gap:10px;margin-top:16px}
+.ai-actions .act-btn{flex:1}
+/* ============ help ============ */
+.help-text{font-size:var(--t-sm);line-height:var(--lh-loose);color:var(--muted)}
+.help-text p{color:var(--text);font-weight:600;margin:var(--s-4) 0 var(--s-3)}
+.help-text p:first-child{margin-top:0}
+.help-text ol,.help-text ul{padding-left:var(--s-5)}
+.help-text li{margin-bottom:var(--s-2)}
+.help-text ul li{list-style:none;position:relative}
+.help-text ul li::before{content:'';position:absolute;left:calc(var(--s-4) * -1);top:.66em;width:4px;height:4px;border-radius:50%;background:var(--primary)}
+.help-text code{background:var(--primary-subtle);color:var(--primary);font-family:var(--font-num);padding:1px var(--s-2);border-radius:var(--r-xs);font-size:var(--t-xs)}
+.example-box{background:var(--surface-2);color:var(--text);border-radius:var(--r-sm);padding:var(--s-4);margin:var(--s-3) 0;font-size:var(--t-sm);font-family:var(--font-num);line-height:var(--lh-loose);white-space:pre-wrap;word-break:break-word}
+/* ============ package map settings ============ */
+.pkg-map-form{display:grid;gap:12px}
+.pkg-map-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pkg-map-list{margin-top:16px}
+.pkg-map-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface-2);border-radius:10px;margin-bottom:8px;font-size:14px}
+.pkg-map-meta{flex:1;min-width:0}
+.pkg-map-price{font-weight:600;color:var(--primary);font-family:var(--font-num)}
+.pkg-map-tag{font-size:12px;color:var(--muted);margin-left:6px}
+.pkg-map-name{display:block;margin-top:2px;font-weight:500;color:var(--text)}
+.pkg-map-empty{color:var(--muted);font-size:14px;text-align:center;padding:16px 0}
+.pkg-map-del{color:var(--error);font-size:13px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:6px}
+.pkg-map-del:active{background:var(--danger-subtle)}
+.scheme-name-row{display:flex;gap:var(--s-2);margin-bottom:var(--s-2)}
+.scheme-name-row input{flex:1;height:44px}
+.scheme-bar{display:flex;gap:var(--s-2);margin:0 0 var(--s-2);align-items:center;flex-wrap:wrap}
+.scheme-bar select{flex:1;min-width:110px;height:44px}
+.scheme-bar .act-btn{min-height:44px}
+.scheme-meta{font-size:var(--t-xs);color:var(--meta);margin:var(--s-1) 0 var(--s-2)}
+.scheme-block{margin-top:var(--s-4);border-top:1px solid var(--border-subtle);padding-top:var(--s-2)}
+.scheme-block summary{cursor:pointer;font-weight:600;font-size:var(--t-sm);color:var(--text);padding:var(--s-2) 0;list-style:none}
+.scheme-block summary::before{content:'\25B8 ';color:var(--muted)}
+.scheme-block[open] summary::before{content:'\25BE '}
+.batch-err{color:var(--error);font-size:var(--t-sm);margin-top:var(--s-2)}
+/* ============ reduced motion ============ */
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+.spinner{animation:none;border-right-color:currentColor;opacity:.5}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M6.61 6.61A18.15 18.15 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M20.5 12.5 12.8 20.2a2 2 0 0 1-2.8 0L3 13.2a2 2 0 0 1 0-2.8l7.7-7.7a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8Z"/><circle cx="12" cy="12" r="2"/></symbol></svg>
+<header class="app-header">
+<div class="app-brand"><div class="app-logo"><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg></div><div><h1>MN预约助手</h1><div class="subtitle">一键生成体检导入名单 <span class="ver">v2.5</span></div></div></div>
+<button class="icon-btn" type="button" onclick="showPackageMapSettings()" aria-label="套餐映射"><svg class="ic ic-20" aria-hidden="true"><use href="#i-package"/></svg></button>
+<button class="icon-btn" type="button" onclick="showAISettings()" aria-label="AI 大模型配置"><svg class="ic ic-20" aria-hidden="true"><use href="#i-settings"/></svg></button>
+<button class="icon-btn" type="button" onclick="toggleHelp()" aria-label="使用说明"><svg class="ic ic-20" aria-hidden="true"><use href="#i-help"/></svg></button>
+</header>
+<main class="container" id="app">
+<section class="card" id="inputCard">
+<div class="card-header"><span class="step step-active" id="step1">1</span><svg class="ic ic-20" aria-hidden="true"><use href="#i-edit"/></svg><span class="card-title">输入体检人员信息</span><span class="count-badge" id="personCount">0人</span></div>
+<div class="card-body">
+<div class="form-group"><label for="rawInput">粘贴原始信息</label>
+<div class="input-area-wrap"><textarea id="rawInput" placeholder="示例：&#10;姓名张三&#10;身份证 110101199001011237&#10;电话 13800138000&#10;已婚 999 李四&#10;&#10;或一行式：&#10;张三 110101199001011237 13800138000 已婚 999 李四"></textarea><button type="button" class="input-clear" id="inputClearBtn" onclick="clearInput()" aria-label="清空输入" hidden><svg class="ic ic-16" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="example-row"><span class="example-label">快速示例：</span><button type="button" class="example-chip" onclick="loadExample(0)">标准多行</button><button type="button" class="example-chip" onclick="loadExample(1)">一行一人</button><button type="button" class="example-chip" onclick="loadExample(2)">含订单号</button></div>
+<p class="input-hint">粘贴后自动识别人数，支持自由格式。销售、套餐金额、订单号从文本静默提取，无需手动确认。</p></div>
+<button class="btn btn-primary" type="button" id="parseBtn" onclick="parseData()"><svg class="ic ic-20" aria-hidden="true"><use href="#i-zap"/></svg><span>解析并生成</span></button>
+</div>
+</section>
+<!-- 自动识别面板已移除：销售/套餐金额/订单号改为静默提取 -->
+<section class="card" id="resultCard" style="display:none">
+<div class="card-header"><span class="step step-idle" id="step2">2</span><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg><span class="card-title">生成结果</span><span class="count-badge" id="resultCount">0条</span></div>
+<div class="card-body">
+<div class="result-summary" id="resultSummary" hidden></div>
+<div id="resultList"></div>
+<div class="empty-state" id="resultEmpty" hidden><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><div class="empty-title">名单已清空</div><p class="empty-desc">回到上方重新粘贴体检人员信息，即可再次生成。</p><button class="btn btn-outline" type="button" onclick="backToInput()"><svg class="ic ic-20" aria-hidden="true"><use href="#i-edit"/></svg><span>返回输入区</span></button></div>
+<div id="resultActions">
+<div class="btn-group"><button class="btn btn-success" type="button" id="copyBtn" onclick="copyToClipboard()"><svg class="ic ic-20" aria-hidden="true"><use href="#i-copy"/></svg><span>复制到剪贴板</span></button><button class="btn btn-outline" type="button" id="exportBtn" onclick="exportExcel()"><svg class="ic ic-20" aria-hidden="true"><use href="#i-down"/></svg><span>导出XLSX</span></button></div>
+<p class="input-hint hint-center">复制后直接粘贴，或点击导出XLSX直接生成模板文件</p>
+</div>
+</div>
+</section>
+</main>
+<!-- 自动识别编辑弹窗已移除 -->
+<div class="modal-overlay" id="personEditModal" role="dialog" aria-modal="true" aria-labelledby="personEditTitle" onclick="if(event.target===this)closePersonEdit()">
+<div class="modal-content">
+<div class="sheet-header"><h2 class="sheet-title" id="personEditTitle">编辑人员</h2><button class="modal-close" type="button" onclick="closePersonEdit()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="form-group"><label for="personEditName">姓名</label><input class="input-field" id="personEditName" data-autofocus></div>
+<div class="form-row">
+<div class="form-group"><label for="personEditGender">性别</label><div class="field-select"><select class="input-field" id="personEditGender"><option value="男">男</option><option value="女">女</option></select><svg class="ic ic-16" aria-hidden="true"><use href="#i-chevron"/></svg></div></div>
+<div class="form-group"><label for="personEditMarried">婚否</label><div class="field-select"><select class="input-field" id="personEditMarried"><option value="已婚">已婚</option><option value="未婚">未婚</option><option value="">未知</option></select><svg class="ic ic-16" aria-hidden="true"><use href="#i-chevron"/></svg></div></div>
+</div>
+<div class="form-group"><label for="personEditPhone">电话</label><input class="input-field" id="personEditPhone" inputmode="numeric" autocomplete="tel"></div>
+<div class="form-row">
+<div class="form-group"><label for="personEditSales">销售</label><input class="input-field" id="personEditSales" placeholder="如 张三"></div>
+<div class="form-group"><label for="personEditPrice">套餐金额</label><input class="input-field" id="personEditPrice" inputmode="numeric" placeholder="如 599"></div>
+</div>
+<div class="form-group"><label for="personEditOrder">订单号</label><input class="input-field" id="personEditOrder" placeholder="wxo 开头（选填）"></div>
+<div class="form-group"><label for="personEditPackage">套餐名称</label><input class="input-field" id="personEditPackage" placeholder="留空则按金额自动匹配"></div>
+<input type="hidden" id="personEditIdx">
+<div class="btn-group"><button class="btn btn-outline" type="button" onclick="closePersonEdit()">取消</button><button class="btn btn-primary" type="button" onclick="savePersonEdit()">保存</button></div>
+</div>
+</div>
+<div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="if(event.target===this)toggleHelp()">
+<div class="modal-content">
+<div class="sheet-header"><svg class="ic ic-20" aria-hidden="true"><use href="#i-help"/></svg><h2 class="sheet-title" id="helpTitle">使用说明</h2><button class="modal-close" type="button" onclick="toggleHelp()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="help-text">
+<p>输入格式说明：</p>
+<ol><li>粘贴客户原始信息，系统自动解析姓名、身份证、手机号</li><li>结果可复制到剪贴板，或直接导出 XLSX 模板文件</li><li>导出的 XLSX 已含完整模板，无需再手动粘贴</li></ol>
+<p>解析规则：</p>
+<ul><li>身份证第17位奇数为男、偶数为女</li><li>未提供婚否时，年龄&ge;26岁=已婚，&lt;26岁=未婚</li><li>年龄根据身份证年份计算（当前2026年）</li><li>电话自动去除分隔符；只有 1 个带「电话」标签的号码时视为全员共用</li><li>部门1 = 销售姓名 + 套餐金额（如 张三599）</li><li>部门2 = wxo 开头的订单编号（选填）</li><li>套餐名称按套餐金额自动匹配</li></ul>
+<p>示例输入：</p>
+<div class="example-box">姓名张三
+身份证 110101199001011237
+电话 13800138000
+已婚
+
+或：张三 110101199001011237 13800138000 已婚 999 李四</div>
+</div>
+</div>
+</div>
+<div class="modal-overlay" id="aiSettingsOverlay" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle" onclick="if(event.target===this)closeAISettings()">
+<div class="modal-content">
+<div class="sheet-header"><svg class="ic ic-20" aria-hidden="true"><use href="#i-settings"/></svg><h2 class="sheet-title" id="aiSettingsTitle">AI 大模型配置</h2><button class="modal-close" type="button" onclick="closeAISettings()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="help-text">
+<p>开启后解析优先用 AI 理解复杂表述（分组、姓名后置等）。<b>身份证、手机号、订单号会先在本地替换为占位符，绝不以明文送出本机。</b>网页版会尝试直连 AI 服务，若被浏览器跨域拦截将自动回退本地解析。</p>
+<label class="ai-field">服务商
+<select id="aiProvider" onchange="onAiProviderChange()">
+<option value="deepseek">DeepSeek</option>
+<option value="qwen">通义千问</option>
+<option value="hunyuan">腾讯混元</option>
+<option value="custom">自定义 OpenAI 兼容</option>
+</select></label>
+<label class="ai-field">API Key
+<div class="input-with-toggle"><input id="aiKey" type="password" placeholder="sk-..." autocomplete="off"><button type="button" class="key-toggle" id="aiKeyToggle" onclick="toggleAIKeyVisibility()" aria-label="显示 API Key"><svg class="ic ic-20" aria-hidden="true"><use href="#i-eye"/></svg></button></div></label>
+<label class="ai-field">模型
+<div style="display:flex;align-items:center;gap:8px">
+  <select id="aiModel" class="input-field" style="flex:1">
+    <option value="">选择模型...</option>
+  </select>
+  <button type="button" id="fetchModelsBtn" class="act-btn" onclick="fetchModels()">获取模型</button>
+</div>
+<input id="aiModelCustom" type="text" placeholder="或手动输入模型名（如 deepseek-chat）" style="font-size:13px;margin-top:6px">
+</label>
+<label class="ai-field">Base URL（自定义时填）
+<input id="aiBaseURL" type="text" placeholder="https://.../v1"></label>
+<div class="ai-actions">
+<button type="button" class="act-btn" onclick="saveAISettings()">保存</button>
+<button type="button" class="act-btn act-danger" onclick="closeAISettings()">取消</button>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-overlay" id="packageMapOverlay" role="dialog" aria-modal="true" aria-labelledby="packageMapTitle" onclick="if(event.target===this)closePackageMapSettings()">
+<div class="modal-content">
+<div class="sheet-header"><svg class="ic ic-20" aria-hidden="true"><use href="#i-package"/></svg><h2 class="sheet-title" id="packageMapTitle">套餐映射方案</h2><button class="modal-close" type="button" onclick="closePackageMapSettings()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<div class="help-text">
+<p>按价格匹配套餐名称。支持多套方案（不同地区/批次）随时切换；方案可导出分享、从 Excel 批量粘贴导入，或从在线方案库一键获取。未匹配的价格会回退到内置映射。</p>
+<div class="scheme-name-row"><input id="schemeNameInput" class="input-field" type="text" placeholder="方案名称（新建/重命名时填写，如 上海·2026女神节）"></div>
+<div class="scheme-bar">
+<select id="schemeSelect" class="input-field" onchange="onSchemeSwitch()"></select>
+<button type="button" class="act-btn" onclick="schemeNew()">新建</button>
+<button type="button" class="act-btn" onclick="schemeRename()">重命名</button>
+<button type="button" class="act-btn act-danger" onclick="schemeDelete()">删除</button>
+</div>
+<div class="scheme-meta" id="schemeMeta"></div>
+<div class="pkg-map-list" id="pkgMapList"></div>
+<details class="scheme-block">
+<summary>添加单条映射</summary>
+<div class="pkg-map-form">
+<label class="ai-field">金额
+<input id="pkgMapPrice" type="number" placeholder="如 520"></label>
+<div class="form-row">
+<label class="ai-field">性别
+<select id="pkgMapGender"><option value="all">不限</option><option value="男">男</option><option value="女">女</option></select></label>
+<label class="ai-field">婚否
+<select id="pkgMapMarried"><option value="all">不限</option><option value="已婚">已婚</option><option value="未婚">未婚</option></select></label>
+</div>
+<label class="ai-field">套餐名称
+<input id="pkgMapName" type="text" placeholder="如 2026年中大促-520通用套餐"></label>
+</div>
+<div class="ai-actions"><button type="button" class="act-btn" onclick="addCustomPackage()">新增映射</button></div>
+</details>
+<details class="scheme-block">
+<summary>批量粘贴导入（从 Excel 复制）</summary>
+<p class="input-hint">每行一条：金额、套餐名，可选性别（男/女）、婚否（已婚/未婚），用 Tab 或逗号分隔；性别/婚否留空表示不限。</p>
+<textarea id="batchImportText" rows="5" placeholder="158&#9;常规入职体检-男&#9;男&#10;158&#9;常规入职体检-女未婚&#9;女&#9;未婚&#10;520&#9;520通用套餐"></textarea>
+<div class="ai-actions"><button type="button" class="act-btn" onclick="batchImportPreview()">解析并预览</button></div>
+<div id="batchPreview"></div>
+</details>
+<details class="scheme-block">
+<summary>方案分享 / 导入</summary>
+<div class="ai-actions">
+<button type="button" class="act-btn" onclick="schemeExportCopy()">复制方案 JSON</button>
+<button type="button" class="act-btn" onclick="schemeExportFile()">下载方案文件</button>
+</div>
+<textarea id="schemeImportText" rows="4" placeholder="粘贴别人分享的方案 JSON"></textarea>
+<div class="ai-actions"><button type="button" class="act-btn" onclick="schemeImportText()">导入方案</button></div>
+</details>
+<details class="scheme-block">
+<summary>在线方案库</summary>
+<p class="input-hint">来自公开方案库（各地区同事分享的方案），点「导入」即可使用。</p>
+<div class="ai-actions"><button type="button" class="act-btn" id="schemeLibBtn" onclick="loadSchemeLibrary()">刷新方案库列表</button></div>
+<div class="pkg-map-list" id="schemeLibList"></div>
+</details>
+<div class="ai-actions">
+<button type="button" class="act-btn" onclick="closePackageMapSettings()">完成</button>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-msg" id="toastMsg"></span><button class="toast-action" id="toastAction" type="button" hidden></button></div>
+<script src="package-data.js"></script>
+<script>
+var parsedResults=[];
+var refs={};
+var BTN_PARSE='<svg class="ic ic-20" aria-hidden="true"><use href="#i-zap"/></svg><span>解析并生成</span>';
+var BTN_EXPORT='<svg class="ic ic-20" aria-hidden="true"><use href="#i-down"/></svg><span>导出XLSX</span>';
+var REDUCE_MOTION=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function icon(id,size){return '<svg class="ic ic-'+(size||16)+'" aria-hidden="true"><use href="#i-'+id+'"/></svg>'}
+function spinner(label){return '<span class="spinner"></span><span>'+label+'</span>'}
+function scrollTo(el,block){if(el)el.scrollIntoView({behavior:REDUCE_MOTION?'auto':'smooth',block:block||'start'})}
+/* ---- toast (single timer, optional action slot) ---- */
+var toastTimer=null,toastAction=null;
+function showToast(m,d,actionLabel,actionFn){
+ var t=refs.toast,msg=refs.toastMsg,btn=refs.toastAction;
+ if(!t||!msg||!btn)return;
+ if(toastTimer){clearTimeout(toastTimer);toastTimer=null}
+ msg.textContent=m;
+ if(actionLabel&&typeof actionFn==='function'){btn.textContent=actionLabel;btn.hidden=false;toastAction=actionFn}
+ else{btn.textContent='';btn.hidden=true;toastAction=null}
+ t.classList.add('show');
+ toastTimer=setTimeout(function(){t.classList.remove('show');toastTimer=null;toastAction=null;btn.hidden=true},d||2600);
+}
+function hideToast(){
+ var t=refs.toast,btn=refs.toastAction;
+ if(toastTimer){clearTimeout(toastTimer);toastTimer=null}
+ if(t)t.classList.remove('show');
+ if(btn)btn.hidden=true;
+ toastAction=null;
+}
+/* ---- bottom-sheet manager: scroll lock, focus return, ESC + Android back ---- */
+var sheetStack=[];
+function openSheet(el,trigger){
+ if(!el||el.classList.contains('show'))return;
+ sheetStack.push({el:el,trigger:trigger||document.activeElement});
+ el.classList.add('show');
+ document.body.style.overflow='hidden';
+ try{history.pushState({mnSheet:true},'')}catch(e){}
+ var f=el.querySelector('[data-autofocus]');
+ if(f)setTimeout(function(){try{f.focus()}catch(e){}},80);
+}
+function closeSheet(el,fromPop){
+ if(!el||!el.classList.contains('show'))return;
+ el.classList.remove('show');
+ var trigger=null;
+ for(var i=sheetStack.length-1;i>=0;i--){if(sheetStack[i].el===el){trigger=sheetStack[i].trigger;sheetStack.splice(i,1);break}}
+ if(sheetStack.length===0)document.body.style.overflow='';
+ if(!fromPop){try{if(history.state&&history.state.mnSheet)history.back()}catch(e){}}
+ if(trigger&&trigger.focus)setTimeout(function(){try{trigger.focus()}catch(e){}},0);
+}
+window.openSheet=openSheet;window.closeSheet=closeSheet;
+window.addEventListener('popstate',function(){if(sheetStack.length)closeSheet(sheetStack[sheetStack.length-1].el,true)});
+function toggleHelp(){var m=refs.helpModal;if(m.classList.contains('show'))closeSheet(m);else openSheet(m)}
+/* ---- progressive card reveal ---- */
+function showCard(el){
+ if(!el||el.style.display==='block')return;
+ el.style.display='block';
+ if(!REDUCE_MOTION){el.classList.remove('card-reveal');void el.offsetWidth;el.classList.add('card-reveal')}
+}
+function setStep(n,state){
+ var el=document.getElementById('step'+n);
+ if(!el)return;
+ el.className='step step-'+state;
+ el.innerHTML=(state==='done')?'<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>':String(n);
+}
+function updateSteps(){
+ var ta=refs.rawInput;
+ var raw=ta?ta.value.trim():'';
+ setStep(1,raw?'done':'active');
+ setStep(2,parsedResults.length>0?'done':'idle');
+}
+function updateInputCount(){
+ var ta=refs.rawInput;
+ var raw=ta?ta.value.trim():'';
+ var n=raw?smartParse(raw).length:0;
+ var pc=refs.personCount;
+ if(pc)pc.textContent=n+'人';
+ var cb=document.getElementById('inputClearBtn');
+ if(cb)cb.hidden=!raw;
+ updateSteps();
+}
+var EXAMPLE_TEMPLATES=[
+'姓名张三\n身份证 110101199001011237\n电话 13800138000\n已婚 999 李四',
+'张三 110101199001011237 13800138000 已婚 999 李四',
+'王五 310101198505154322 13900139000 未婚 888 赵六 wxo1234567890abcdef1'
+];
+function loadExample(idx){
+ var ta=refs.rawInput;
+ if(!ta)return;
+ ta.value=EXAMPLE_TEMPLATES[idx]||'';
+ updateInputCount();
+ ta.focus();
+}
+function clearInput(){
+ var ta=refs.rawInput;
+ if(!ta)return;
+ ta.value='';
+ updateInputCount();
+ ta.focus();
+}
+function backToInput(){
+ scrollTo(refs.inputCard,'start');
+ var t=refs.rawInput;
+ if(t)setTimeout(function(){try{t.focus()}catch(e){}},REDUCE_MOTION?0:320);
+}
+function applyNativeChrome(){
+ try{
+  var cap=window.Capacitor;
+  if(!cap||!cap.Plugins||!cap.Plugins.StatusBar)return;
+  cap.Plugins.StatusBar.setStyle({style:'LIGHT'});
+  var c=getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
+  if(c)cap.Plugins.StatusBar.setBackgroundColor({color:c});
+ }catch(e){}
+}
+function extractContext(raw){
+  var info={};
+  // PRICE_RE 现在由 package-data.js 统一提供
+  // var PRICE_RE='(40|96|105|158|258|380|399|499|599|600|618|888|999|1018|1299|1499|1618|1680|1699|1999|2499|3000|3999)';
+  var NON_NAMES=['身份证','姓名','电话','已婚','未婚','散户','套餐','男','女','汉','民族','出生','住址','公民','身份','号码','销售','订单','编号','模型','配置','示例','粘贴','原始','信息','支持','自由','格式','麻烦','新增','一个','几个','需要','帮忙','大家','所有','都是','各位','今天','昨天','明天','体检','预约','开门红','线上','奥亚','金茂','七里河','城关区','广场店','奥亚分院','金茂分院','预约日期','千爱','千爱线上卡','预约时间','门店','价格','金额'];
+  function isValidSales(n){ if(!n||n.length<2)return false; for(var i=0;i<NON_NAMES.length;i++){ if(n.indexOf(NON_NAMES[i])>=0||NON_NAMES[i].indexOf(n)>=0) return false; } return true; }
+  // 中文无单词边界，关键词尾巴字/量词会被正则当成名字首字粘上去（如“四个祁小婷”→“个祁小婷”、“销售祁小婷”→“售祁小婷”）。
+  // 左修剪掉这些前缀；集合里只放“绝不可能是中文姓氏”的字（个/位/名/几/多/两/三四…量词，销/售/的 关键词尾巴与助词）。
+  // 出现新的关键词尾巴字（如某次捕获到“预祁小婷”）就往这里加，不要去改正则本身。
+  function cleanSalesName(n){ if(!n) return n; var s=n.replace(/^[销售的个位数字名几多两三四五六七八九十每些这那该本各上下左右前后中之是都全均皆即为叫给让把]*/,'').replace(/的+$/,''); return s; }
+  // 0. Order number（不能用 \b 左边界：wxo 前常紧贴数字如“599wxo…”，数字与字母同属 \w 无边界）
+  var orderMatch=raw.match(/wxo[a-z0-9]{8,}/i);
+  if(orderMatch&&orderMatch.index>0&&/[a-z]/i.test(raw.charAt(orderMatch.index-1)))orderMatch=null; // 前面紧贴英文字母=更长标识符的一部分，不是订单号
+  if(orderMatch) info.orderNo=orderMatch[0];
+  // 1. Explicit sales markers (highest priority): 销售都是XX / 销售是XX / 销售姓名XX / XX散户
+  var explicitSales=raw.match(/(?:销售都是|销售姓名[】\]：:是\s]*|销售[是:：\s]+)([\u4e00-\u9fa5]{2,4})/);
+  if(explicitSales){ var es=cleanSalesName(explicitSales[1]); if(isValidSales(es)) info.sales=es; }
+  else { var fanMatch=raw.match(/([\u4e00-\u9fa5]{2,4})散户/); if(fanMatch){ var fs=cleanSalesName(fanMatch[1]); if(isValidSales(fs)) info.sales=fs; } }
+  // 2. Sales + price combo (e.g., 祁小婷的599 / 都是祁小婷的599) - 名字前的句子助词(都/是/全/均/皆/即/为/叫/给/让/把)显式吃掉，再取人名
+  var comboMatch=raw.match(new RegExp('(?:都|是|全|均|皆|即|为|叫|给|让|把)*([\\u4e00-\\u9fa5]{2,4})[的\\s]+(?:价格|套餐)?[是:：\\s]*'+PRICE_RE+'(?!\\d)'));
+  if(comboMatch){ if(!info.sales){ var cs=cleanSalesName(comboMatch[1]); if(isValidSales(cs)) info.sales=cs; } info.price=comboMatch[2]; }
+  // 3. Sales + price adjacent (e.g., 董玉蓉999) - 同样吃掉名字前的句子助词
+  if(!info.price || !info.sales){
+    var adjMatch=raw.match(new RegExp('(?:都|是|全|均|皆|即|为|叫|给|让|把)*([\\u4e00-\\u9fa5]{2,4})(?:\\s*)'+PRICE_RE+'(?!\\d)'));
+    if(adjMatch){ if(!info.sales){ var as=cleanSalesName(adjMatch[1]); if(isValidSales(as)) info.sales=as; } if(!info.price) info.price=adjMatch[2]; }
+  }
+  // 4. Standalone price if still not found
+  if(!info.price){
+    var priceMatch=raw.match(new RegExp('(?:^|[^\\d])'+PRICE_RE+'(?!\\d)'));
+    if(priceMatch) info.price=priceMatch[1];
+  }
+  // 5. Fallback salesperson: last Chinese name not in non-name list
+  if(!info.sales){
+    var words=raw.match(/[\u4e00-\u9fa5]{2,4}/g);
+    if(words){
+      for(var i=words.length-1;i>=0;i--){
+        var fw=cleanSalesName(words[i]);
+        if(isValidSales(fw) && fw.length>=2 && fw.length<=4){ info.sales=fw; break; }
+      }
+    }
+  }
+  info.customPackage='';
+  return info;
+}
+function smartParse(raw){
+ var IGNORE_WORDS=['身份证','姓名','电话','已婚','未婚','散户','套餐','男','女','汉','民族','出生','住址','公民','身份','号码','销售','订单','编号','模型','配置','示例','粘贴','原始','信息','支持','自由','格式','麻烦','新增','一个','几个','需要','帮忙','大家','所有','都是','各位','今天','昨天','明天','体检','预约','开门红','线上','奥亚','金茂','七里河','城关区','广场店','奥亚分院','金茂分院','预约日期','千爱','千爱线上卡','预约时间','门店','价格','金额'];
+ function isValidName(n){ if(!n||n.length<2||n.length>4)return false; for(var i=0;i<IGNORE_WORDS.length;i++){ if(n.indexOf(IGNORE_WORDS[i])>=0||IGNORE_WORDS[i].indexOf(n)>=0) return false; } return true; }
+ // 找所有身份证及位置
+ var idG=/\d{6}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]?/gi;
+ var ids=[];var im;
+ while((im=idG.exec(raw))!==null){ids.push({id:im[0].toUpperCase(),start:im.index,end:im.index+im[0].length})}
+ if(ids.length===0)return[];
+ // 找所有电话及位置（排除身份证范围内的误匹配）
+ var phoneG=/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g;
+ // 订单号(wxo…)范围：其中的数字串可能形似手机号（如 wxo1787533826990447851 中的 17875338269），不能被当成电话
+ // 不用 \b 左边界：wxo 前常紧贴数字（如“599wxo…”），数字与字母同属 \w 无边界
+ var ordG=/wxo[a-z0-9]{8,}/gi;var ords=[];var om2;
+ while((om2=ordG.exec(raw))!==null){
+  if(om2.index>0&&/[a-z]/i.test(raw.charAt(om2.index-1)))continue; // 前面紧贴英文字母=更长标识符的一部分
+  ords.push({start:om2.index,end:om2.index+om2[0].length})
+ }
+ var phones=[];var pm;
+ while((pm=phoneG.exec(raw))!==null){
+  var pStart=pm.index,pEnd=pm.index+pm[0].length;
+  // 排除嵌在更长数字串里的误匹配（如 17位身份证尾号 19441129031 被当成电话）
+  var prevCh=raw.charAt(pStart-1), nextCh=raw.charAt(pEnd);
+  if((prevCh>='0'&&prevCh<='9')||(nextCh>='0'&&nextCh<='9'))continue;
+  var inId=false;
+  for(var ii=0;ii<ids.length;ii++){if(pStart>=ids[ii].start&&pEnd<=ids[ii].end){inId=true;break}}
+  if(inId)continue;
+  var inOrder=false;
+  for(var oj=0;oj<ords.length;oj++){if(pStart>=ords[oj].start&&pEnd<=ords[oj].end){inOrder=true;break}}
+  if(!inOrder)phones.push({num:pm[0].replace(/[-\s]/g,''),start:pStart,end:pEnd})
+ }
+ // 每个电话归“它前面最近的那张身份证”所有（电话写在谁后面就是谁的，避免串到上一个人）
+ var phoneOwner={};
+ for(var pi=0;pi<phones.length;pi++){
+  var owner=-1;
+  for(var oi=0;oi<ids.length;oi++){ if(ids[oi].end<=phones[pi].start) owner=oi; else break; }
+  if(owner<0) owner=0;
+  phoneOwner[owner]=phones[pi].num;
+ }
+ // 找所有已婚/未婚及位置
+ var marriedG=/(已婚|未婚)/g;
+ var marriedList=[];var mm;
+ while((mm=marriedG.exec(raw))!==null){marriedList.push({status:mm[1],start:mm.index,end:mm.index+mm[0].length})}
+ // 全局电话：文本出现“电话都是/均为/统一/全部/都 + 号码”视为所有人共用（如“电话都是15002558431”）
+ var globalPhone='';
+ var gpRe=/电话[^0-9\n]{0,10}?(?:都是|均为|统一|全部|都)[^0-9\n]{0,6}?(1[3-9]\d[-\s]?\d{4}[-\s]?\d{4})/;
+ var gpM=raw.match(gpRe);
+ if(gpM)globalPhone=gpM[1].replace(/[-\s]/g,'');
+ // 只有 1 个电话且有多个人，且电话前带「电话/手机/联系」标签（如末尾“电话18152086757”）：视为整单共用
+ if(!globalPhone&&phones.length===1&&ids.length>1){
+  var pBefore=raw.substring(Math.max(0,phones[0].start-8),phones[0].start);
+  if(/电话|手机|联系/.test(pBefore))globalPhone=phones[0].num;
+ }
+ // 对每个身份证，找姓名、电话、婚姻状态
+ var result=[];
+ for(var i=0;i<ids.length;i++){
+  var idNum=ids[i].id;
+  var gDigit=parseInt(idNum.charAt(16));var isMale=gDigit%2===1;
+  var birthYear=parseInt(idNum.substring(6,10));var age=2026-birthYear;
+  var nextStart=(i<ids.length-1)?ids[i+1].start:raw.length;
+  var name='';
+  // 每个人只看自己那段（上一张身份证结束 → 当前身份证开始），避免跨人误取上一个“姓名”
+  var prevEnd=(i>0)?ids[i-1].end:0;
+  var seg=raw.substring(prevEnd,ids[i].start);
+  // 先把段尾紧跟身份证的标签词（及其后的 ：/是/空格）剥掉，否则“身份证号是/公民身份号码”会被当成名字尾巴（如“份证号是”）
+  seg=seg.replace(/(?:公民身份号码|身份证号|身份号码|证件号|身份证)[：:是\s]*$/,'');
+  // 再剥掉段尾残留的 ：/:/逗号/空格（如“刘春兰，6203…”中名字紧贴逗号，否则逗号挡住名字匹配，姓名会被身份证后面的下一个人名顶替）
+  seg=seg.replace(/[：:，,、\s]+$/,'');
+  // 方式1：姓名：XX 或 姓名 XX（取本段内最后一个匹配）
+  var nameMatches=seg.match(/姓名[:：\s]*([\u4e00-\u9fa5]{2,4})/g);
+  if(nameMatches){var lastNm=nameMatches[nameMatches.length-1];var nm2=lastNm.match(/\u59d3\u540d[:\uff1a\s]*([\u4e00-\u9fa5]{2,4})/);if(nm2&&isValidName(nm2[1]))name=nm2[1]}
+  // 方式2：姓名紧贴身份证前（如 姚吉庆620103...）
+  if(!name){
+   var adjMatch=seg.match(/([\u4e00-\u9fa5]{2,4})$/);
+   if(adjMatch&&isValidName(adjMatch[1]))name=adjMatch[1];
+  }
+  // 方式2b：姓名紧贴身份证后（如 622424...窦建军）
+  if(!name){
+   var afterSeg=raw.substring(ids[i].end,nextStart);
+   var afterMatch=afterSeg.match(/^[\uff1a:\s]*([\u4e00-\u9fa5]{2,4})/);
+   if(afterMatch&&isValidName(afterMatch[1]))name=afterMatch[1];
+  }
+  // 方式3：逗号分隔的前一个字段（如 魏彦，女，622925...）或数字后粘连的中文（如 18993005669陈虎孝，）
+  if(!name){
+   var commaParts=seg.split(/[，,、\s]+/).filter(function(s){return s});
+   for(var j=commaParts.length-1;j>=0;j--){
+    var part=commaParts[j];
+    var m=part.match(/([\u4e00-\u9fa5]{2,4})$/);
+    if(m&&isValidName(m[1])){name=m[1];break}
+   }
+  }
+  // 方式4：整行只有中文姓名且下一行是身份证（原有逻辑）
+  if(!name){
+   var lines=seg.split('\n');
+   for(var li=0;li<lines.length;li++){
+    var lt=lines[li].trim();
+    if(/^[\u4e00-\u9fa5]{2,4}$/.test(lt)&&isValidName(lt)){
+     for(var lj=li+1;lj<lines.length;lj++){
+      if(lines[lj].trim().indexOf(idNum)>=0){name=lt;break}
+     }
+     if(name)break;
+    }
+   }
+  }
+  // 电话：取本张身份证“拥有”的电话；没有则套用全局共用电话
+  var phone=phoneOwner[i]||'';
+  if(!phone&&globalPhone)phone=globalPhone;
+  // 找婚姻状态：在身份证之后到下一个身份证之前
+  var married=null;
+  for(var mi=0;mi<marriedList.length;mi++){
+   if(marriedList[mi].start>=ids[i].end&&marriedList[mi].start<nextStart){married=marriedList[mi].status;break}
+  }
+  // 如果身份证后面没有，找身份证前面最近的
+  if(!married){
+   for(var mi2=marriedList.length-1;mi2>=0;mi2--){
+    if(marriedList[mi2].end<=ids[i].start){married=marriedList[mi2].status;break}
+   }
+  }
+  // 回退到年龄规则
+  if(!married)married=age>=26?'已婚':'未婚';
+  result.push({name:name||'未知',idCard:idNum,phone:phone,married:married,isMale:isMale,age:age,index:i});
+ }
+ return result;
+}
+function matchPackage(price,isMale,married,custom,rawText){
+ if(custom&&custom.trim())return custom.trim();
+ var schemeHit=lookupActiveScheme(price,isMale,married);
+ if(schemeHit)return schemeHit;
+ // 999 双存：文本含「胶囊胃镜」字样时强制映射为年中大促新增的胶囊胃镜套餐（否则沿用旧 999 PRO款）
+ if(price==='999'&&rawText&&rawText.indexOf('胶囊胃镜')>=0){if(isMale)return '2026年线上年中大促-999胶囊胃镜-男';return married==='已婚'?'2026年线上年中大促-999胶囊胃镜-女已婚':'2026年线上年中大促-999胶囊胃镜-女未婚';}
+ if(price==='380')return '2026年线上-女神节专享体检方案-女已婚';
+ if(price==='888')return '2026年线上-女神节悦享体检方案-女已婚';
+ if(price==='499'){if(isMale)return '26年线上开门红-细胞免疫与抗衰专项检测-男';if(married==='已婚')return '26年线上开门红-激素平衡与代谢功能检测-女已婚';return '26年线上开门红-细胞免疫与抗衰专项检测-女已婚'}
+ var pkg=PACKAGE_MAP[String(price)];if(!pkg)return '自定义-'+(isMale?'男':(married==='已婚'?'女已婚':'女未婚'));
+ if(isMale){if(pkg.m)return pkg.m;return '自定义-男'}
+ var f=pkg.f;if(!f)return '自定义-女';var mk=married==='已婚'?'m':'u';
+ if(f[mk])return f[mk];if(f.u)return f.u;if(f.m)return f.m;return '自定义-女'}
+
+/* ---- 套餐方案（多方案管理：新建/切换/重命名/删除/导入导出/在线方案库） ---- */
+var SCHEMES_KEY='miannian_schemes';
+var ACTIVE_SCHEME_KEY='miannian_active_scheme';
+var LEGACY_CUSTOM_KEY='miannian_custom_packages';
+var SCHEME_LIB_BASES=['https://mussokina.github.io/MNYYZS','https://raw.githubusercontent.com/MUSSOKINA/MNYYZS/main'];
+var ACTIVE_SCHEME_MAP=[];
+function todayStr(){try{return new Date().toISOString().slice(0,10)}catch(e){return ''}}
+function genSchemeId(){return 's'+Date.now().toString(36)+Math.floor(Math.random()*46655).toString(36)}
+function sanitizeMappings(arr){
+ var out=[];
+ if(!Array.isArray(arr))return out;
+ for(var i=0;i<arr.length;i++){
+  var m=arr[i]||{};
+  var price=String(m.price||'').trim();
+  var name=String(m.name||'').trim();
+  if(!/^[1-9]\d*$/.test(price)||!name)continue;
+  var g=(m.gender==='男'||m.gender==='女')?m.gender:'all';
+  var marr=(m.married==='已婚'||m.married==='未婚')?m.married:'all';
+  out.push({price:price,gender:g,married:marr,name:name});
+ }
+ return out;
+}
+function loadSchemes(){
+ var list=null;
+ try{var raw=localStorage.getItem(SCHEMES_KEY);if(raw)list=JSON.parse(raw)}catch(e){}
+ if(!Array.isArray(list))list=[];
+ var changed=false;
+ // 迁移旧版「单层自定义映射」为一套方案
+ try{
+  var legacy=localStorage.getItem(LEGACY_CUSTOM_KEY);
+  if(legacy){
+   var old=JSON.parse(legacy);
+   if(Array.isArray(old)&&old.length){
+    var mig={id:genSchemeId(),name:'我的自定义映射',region:'',updated:todayStr(),mappings:sanitizeMappings(old)};
+    list.push(mig);
+    try{localStorage.setItem(ACTIVE_SCHEME_KEY,mig.id)}catch(e){}
+   }
+   localStorage.removeItem(LEGACY_CUSTOM_KEY);
+   changed=true;
+  }
+ }catch(e){}
+ if(!list.length){list=[{id:genSchemeId(),name:'默认方案',region:'',updated:'',mappings:[]}];changed=true}
+ if(changed)saveSchemes(list);
+ return list;
+}
+function saveSchemes(list){try{localStorage.setItem(SCHEMES_KEY,JSON.stringify(list))}catch(e){}}
+function getActiveScheme(){
+ var list=loadSchemes();
+ var id=localStorage.getItem(ACTIVE_SCHEME_KEY)||'';
+ for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];
+ localStorage.setItem(ACTIVE_SCHEME_KEY,list[0].id);
+ return list[0];
+}
+function applyActiveScheme(){
+ var sch=getActiveScheme();
+ ACTIVE_SCHEME_MAP=sch.mappings||[];
+ var all={};
+ var basePrices=Object.keys(PACKAGE_MAP||{});
+ for(var i=0;i<basePrices.length;i++)all[String(basePrices[i])]=true;
+ for(var j=0;j<ACTIVE_SCHEME_MAP.length;j++)all[String(ACTIVE_SCHEME_MAP[j].price)]=true;
+ var sorted=Object.keys(all).map(Number).sort(function(a,b){return b-a});
+ PRICE_RE='('+sorted.join('|')+')';
+}
+function lookupActiveScheme(price,isMale,married){
+ if(!ACTIVE_SCHEME_MAP.length)return '';
+ var gender=isMale?'男':'女';
+ var m=married==='已婚'?'已婚':'未婚';
+ var found='',bestScore=-1;
+ for(var i=0;i<ACTIVE_SCHEME_MAP.length;i++){
+  var c=ACTIVE_SCHEME_MAP[i];
+  if(String(c.price)!==String(price))continue;
+  var gOk=c.gender==='all'||c.gender===gender;
+  var mOk=c.married==='all'||c.married===m;
+  if(!gOk||!mOk)continue;
+  // 精确度评分：性别/婚否越具体越优先（避免「不限」盖过定向条目），同分后录入者优先
+  var score=(c.gender!=='all'?1:0)+(c.married!=='all'?1:0);
+  if(score>=bestScore){bestScore=score;found=c.name}
+ }
+ return found;
+}
+/* ---- 方案管理 UI ---- */
+function showPackageMapSettings(){
+ renderSchemeSelect();
+ renderPackageMapList();
+ openSheet(refs.packageMapOverlay);
+}
+function closePackageMapSettings(){closeSheet(refs.packageMapOverlay);}
+function renderSchemeSelect(){
+ var sel=refs.schemeSelect;if(!sel)return;
+ var list=loadSchemes();
+ var active=getActiveScheme();
+ sel.innerHTML='';
+ for(var i=0;i<list.length;i++){
+  var o=document.createElement('option');
+  o.value=list[i].id;
+  o.textContent=list[i].name+'（'+(list[i].mappings?list[i].mappings.length:0)+'条）';
+  sel.appendChild(o);
+ }
+ sel.value=active.id;
+ var meta=refs.schemeMeta;
+ if(meta)meta.textContent=(active.region?('地区：'+active.region+(active.updated?' · ':'')):'')+(active.updated?('更新于 '+active.updated):'');
+}
+function onSchemeSwitch(){
+ var sel=refs.schemeSelect;if(!sel)return;
+ localStorage.setItem(ACTIVE_SCHEME_KEY,sel.value);
+ applyActiveScheme();
+ renderSchemeSelect();
+ renderPackageMapList();
+ showToast('已切换方案');
+}
+function schemeNew(){
+ var inp=refs.schemeNameInput;
+ var name=inp?inp.value.trim():'';
+ if(!name)name='新方案';
+ var list=loadSchemes();
+ var s={id:genSchemeId(),name:name,region:'',updated:todayStr(),mappings:[]};
+ list.push(s);saveSchemes(list);
+ localStorage.setItem(ACTIVE_SCHEME_KEY,s.id);
+ applyActiveScheme();
+ renderSchemeSelect();renderPackageMapList();
+ if(inp)inp.value='';
+ showToast('已新建方案「'+name+'」，请添加映射');
+}
+function schemeRename(){
+ var inp=refs.schemeNameInput;
+ var name=inp?inp.value.trim():'';
+ if(!name){showToast('先在上方输入框填写新名称');return}
+ var list=loadSchemes();
+ var active=getActiveScheme();
+ for(var i=0;i<list.length;i++)if(list[i].id===active.id){list[i].name=name;list[i].updated=todayStr()}
+ saveSchemes(list);
+ renderSchemeSelect();
+ if(inp)inp.value='';
+ showToast('已重命名为「'+name+'」');
+}
+function schemeDelete(){
+ var active=getActiveScheme();
+ if(!confirm('确定删除方案「'+active.name+'」？其中的映射将一并删除。'))return;
+ var list=loadSchemes();
+ var out=[];
+ for(var i=0;i<list.length;i++)if(list[i].id!==active.id)out.push(list[i]);
+ if(!out.length)out=[{id:genSchemeId(),name:'默认方案',region:'',updated:'',mappings:[]}];
+ saveSchemes(out);
+ localStorage.setItem(ACTIVE_SCHEME_KEY,out[0].id);
+ applyActiveScheme();
+ renderSchemeSelect();renderPackageMapList();
+ showToast('已删除方案');
+}
+function saveActiveMappings(mappings){
+ var list=loadSchemes();
+ var active=getActiveScheme();
+ for(var i=0;i<list.length;i++)if(list[i].id===active.id){list[i].mappings=mappings;list[i].updated=todayStr()}
+ saveSchemes(list);
+ applyActiveScheme();
+}
+function renderPackageMapList(){
+ var list=refs.pkgMapList;
+ if(!list)return;
+ var items=ACTIVE_SCHEME_MAP;
+ if(!items.length){list.innerHTML='<div class="pkg-map-empty">当前方案暂无映射，下方添加后即时生效</div>';return}
+ var h='';
+ for(var i=0;i<items.length;i++){
+  var it=items[i];
+  var g=it.gender==='all'?'不限':it.gender;
+  var m=it.married==='all'?'不限':it.married;
+  h+='<div class="pkg-map-item"><div class="pkg-map-meta"><span class="pkg-map-price">'+escapeHtml(it.price)+'</span><span class="pkg-map-tag">'+escapeHtml(g)+' / '+escapeHtml(m)+'</span><span class="pkg-map-name">'+escapeHtml(it.name)+'</span></div><button type="button" class="pkg-map-del" onclick="removeCustomPackage('+i+')">删除</button></div>';
+ }
+ list.innerHTML=h;
+}
+function addCustomPackage(){
+ var priceEl=refs.pkgMapPrice;
+ var nameEl=refs.pkgMapName;
+ var genderEl=refs.pkgMapGender;
+ var marriedEl=refs.pkgMapMarried;
+ if(!priceEl||!nameEl||!genderEl||!marriedEl)return;
+ var price=String(priceEl.value).trim();
+ var name=nameEl.value.trim();
+ if(!price||!/^[1-9]\d*$/.test(price)){showToast('请输入有效的套餐金额');priceEl.focus();return}
+ if(!name){showToast('请输入套餐名称');nameEl.focus();return}
+ var list=ACTIVE_SCHEME_MAP.slice();
+ list.push({price:price,gender:genderEl.value,married:marriedEl.value,name:name});
+ saveActiveMappings(list);
+ priceEl.value='';nameEl.value='';genderEl.value='all';marriedEl.value='all';
+ renderPackageMapList();
+ renderSchemeSelect();
+ showToast('已新增套餐映射');
+}
+function removeCustomPackage(idx){
+ var list=ACTIVE_SCHEME_MAP.slice();
+ list.splice(idx,1);
+ saveActiveMappings(list);
+ renderPackageMapList();
+ renderSchemeSelect();
+ showToast('已删除');
+}
+function clearCustomPackages(){
+ if(!confirm('确定清空当前方案的全部映射？'))return;
+ saveActiveMappings([]);
+ renderPackageMapList();
+ renderSchemeSelect();
+ showToast('已清空当前方案');
+}
+/* ---- 批量粘贴导入（Excel 复制：金额 Tab 套餐名 [性别] [婚否]） ---- */
+function parseBatchLines(text){
+ var ok=[],err=[];
+ var lines=String(text||'').split(/\r?\n/);
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i].trim();
+  if(!line)continue;
+  var parts=line.split(/\t|,|，|\s{2,}/);
+  var fields=[];
+  for(var j=0;j<parts.length;j++){var p=parts[j].trim();if(p)fields.push(p)}
+  if(fields.length<2){err.push('第'+(i+1)+'行：至少需要「金额」和「套餐名」');continue}
+  var price=fields[0],name=fields[1];
+  if(!/^[1-9]\d*$/.test(price)){err.push('第'+(i+1)+'行：金额「'+price+'」无效');continue}
+  var g='all',m='all';
+  for(var k=2;k<fields.length;k++){
+   var f=fields[k];
+   if(f==='男'||f==='女')g=f;
+   else if(f==='已婚'||f==='未婚')m=f;
+   else if(f==='不限'||f.toLowerCase()==='all'){}
+   else name+=' '+f;
+  }
+  ok.push({price:price,gender:g,married:m,name:name});
+ }
+ return {ok:ok,err:err};
+}
+var batchPending=null;
+function batchImportPreview(){
+ var ta=refs.batchImportText,box=refs.batchPreview;
+ if(!ta||!box)return;
+ var r=parseBatchLines(ta.value);
+ if(!r.ok.length&&!r.err.length){box.innerHTML='';showToast('请先粘贴内容');return}
+ var h='';
+ for(var i=0;i<r.ok.length;i++){
+  var it=r.ok[i];
+  var g=it.gender==='all'?'不限':it.gender;
+  var m=it.married==='all'?'不限':it.married;
+  h+='<div class="pkg-map-item"><div class="pkg-map-meta"><span class="pkg-map-price">'+escapeHtml(it.price)+'</span><span class="pkg-map-tag">'+escapeHtml(g)+' / '+escapeHtml(m)+'</span><span class="pkg-map-name">'+escapeHtml(it.name)+'</span></div></div>';
+ }
+ if(r.err.length)h+='<div class="batch-err">'+escapeHtml(r.err.join('；'))+'</div>';
+ if(r.ok.length)h+='<div class="ai-actions"><button type="button" class="act-btn" onclick="batchImportCommit()">确认导入 '+r.ok.length+' 条</button></div>';
+ box.innerHTML=h;
+ batchPending=r.ok;
+}
+function batchImportCommit(){
+ if(!batchPending||!batchPending.length)return;
+ var list=ACTIVE_SCHEME_MAP.slice();
+ for(var i=0;i<batchPending.length;i++)list.push(batchPending[i]);
+ saveActiveMappings(list);
+ batchPending=null;
+ if(refs.batchImportText)refs.batchImportText.value='';
+ if(refs.batchPreview)refs.batchPreview.innerHTML='';
+ renderPackageMapList();
+ renderSchemeSelect();
+ showToast('批量导入完成');
+}
+/* ---- 方案导出 / 导入 ---- */
+function schemeToJson(sch){
+ return JSON.stringify({name:sch.name,region:sch.region||'',updated:sch.updated||todayStr(),mappings:sch.mappings||[]},null,2);
+}
+function schemeExportCopy(){
+ var txt=schemeToJson(getActiveScheme());
+ var done=function(){showToast('方案 JSON 已复制，可分享给他人')};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt);done()})}
+ else{fallbackCopy(txt);done()}
+}
+function schemeExportFile(){
+ var sch=getActiveScheme();
+ var blob=new Blob([schemeToJson(sch)],{type:'application/json'});
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');
+ a.href=url;a.download=(sch.name||'套餐方案')+'.json';a.style.display='none';
+ document.body.appendChild(a);a.click();
+ setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},1000);
+ showToast('已下载方案文件');
+}
+function schemeImportFromText(txt){
+ var obj;
+ try{obj=JSON.parse(txt)}catch(e){showToast('JSON 格式错误，无法导入',3000);return false}
+ if(!obj||typeof obj!=='object'){showToast('方案内容无效',3000);return false}
+ var mappings=sanitizeMappings(obj.mappings);
+ var name=String(obj.name||'').trim()||'导入的方案';
+ if(!mappings.length){showToast('方案内没有有效映射',3000);return false}
+ var list=loadSchemes();
+ var s={id:genSchemeId(),name:name,region:String(obj.region||''),updated:String(obj.updated||todayStr()),mappings:mappings};
+ list.push(s);saveSchemes(list);
+ localStorage.setItem(ACTIVE_SCHEME_KEY,s.id);
+ applyActiveScheme();
+ renderSchemeSelect();renderPackageMapList();
+ showToast('已导入方案「'+name+'」（'+mappings.length+'条）');
+ return true;
+}
+function schemeImportText(){
+ var ta=refs.schemeImportText;if(!ta)return;
+ if(!ta.value.trim()){showToast('请先粘贴方案 JSON');return}
+ if(schemeImportFromText(ta.value))ta.value='';
+}
+/* ---- 在线方案库 ---- */
+function fetchLibJson(path,cb){
+ var i=0;
+ function next(){
+  if(i>=SCHEME_LIB_BASES.length){cb('无法连接在线方案库，请检查网络');return}
+  var url=SCHEME_LIB_BASES[i]+'/'+path;
+  fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+   .then(function(j){cb(null,j,SCHEME_LIB_BASES[i])})
+   .catch(function(){i++;next()});
+ }
+ next();
+}
+function loadSchemeLibrary(){
+ var box=refs.schemeLibList,btn=refs.schemeLibBtn;
+ if(!box)return;
+ if(btn){btn.disabled=true;btn.textContent='加载中…'}
+ box.innerHTML='<div class="pkg-map-empty">正在获取方案列表…</div>';
+ fetchLibJson('packages/index.json',function(err,idx,base){
+  if(btn){btn.disabled=false;btn.textContent='刷新方案库列表'}
+  if(err){box.innerHTML='<div class="pkg-map-empty">'+escapeHtml(err)+'</div>';return}
+  var items=(idx&&idx.schemes)||[];
+  if(!items.length){box.innerHTML='<div class="pkg-map-empty">方案库暂无可用方案</div>';return}
+  var h='';
+  for(var i=0;i<items.length;i++){
+   var it=items[i];
+   h+='<div class="pkg-map-item"><div class="pkg-map-meta"><span class="pkg-map-name">'+escapeHtml(it.name||it.file)+'</span><span class="pkg-map-tag">'+escapeHtml(it.region||'')+(it.updated?' · '+escapeHtml(it.updated):'')+'</span></div><button type="button" class="pkg-map-del" style="color:var(--primary)" onclick="importSchemeFromLib('+i+')">导入</button></div>';
+  }
+  box.innerHTML=h;
+  box._libItems=items;
+ });
+}
+function importSchemeFromLib(i){
+ var box=refs.schemeLibList;
+ var items=box&&box._libItems;
+ if(!items||!items[i])return;
+ var it=items[i];
+ showToast('正在下载方案…');
+ fetchLibJson('packages/'+it.file,function(err,obj){
+  if(err){showToast(err,3000);return}
+  schemeImportFromText(JSON.stringify(obj));
+ });
+}
+
+function parseData(){
+ var raw=refs.rawInput.value.trim();
+ var btn=refs.parseBtn;
+ if(!raw){showToast('请先粘贴体检人员信息');refs.rawInput.focus();return}
+ btn.innerHTML=spinner('解析中…');btn.disabled=true;
+ setTimeout(function(){ doAIParseOrFallback(raw, btn); },100)
+}
+// 本地脱敏：身份证/手机/订单号先替换为占位符，模型只见占位符，真实敏感号不出本机
+function maskPII(raw){
+  var counter={id:0,phone:0,order:0};
+  var map={};
+  var out=raw;
+  out=out.replace(/\d{6}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]?/gi,function(m){counter.id++;var t='[[ID_'+counter.id+']]';map[t]=m.toUpperCase();return t;});
+  // 订单号必须先于手机号脱敏：wxo 订单号里的数字串可能形似手机号（如 wxo1787533826990447851 中的 17875338269），若先脱敏手机会把订单号掏空
+  // 不用 \b 左边界：wxo 前常紧贴数字（如“599wxo…”），数字与字母同属 \w 无边界
+  out=out.replace(/wxo[a-z0-9]{8,}/gi,function(m,off,s){
+   if(off>0&&/[a-z]/i.test(s.charAt(off-1)))return m; // 前面紧贴英文字母=更长标识符的一部分，不脱敏
+   counter.order++;var t='[[ORDER_'+counter.order+']]';map[t]=m;return t;});
+  out=out.replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g,function(m,off,s){
+   // 嵌在更长数字串里的不视作手机号（避免从长数字中间掏空）
+   var pv=s.charAt(off-1),nx=s.charAt(off+m.length);
+   if((pv>='0'&&pv<='9')||(nx>='0'&&nx<='9'))return m;
+   counter.phone++;var t='[[PHONE_'+counter.phone+']]';map[t]=m.replace(/[-\s]/g,'');return t;});
+  return {masked:out, map:map};
+}
+function unmaskText(text, map){
+  var keys = Object.keys(map);
+  if (!keys.length) return text;
+  // 按长度降序，避免短占位符先替换导致长占位符无法匹配
+  keys.sort(function(a, b){ return b.length - a.length; });
+  var re = new RegExp(keys.map(function(k){
+    return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }).join('|'), 'gi');
+  return text.replace(re, function(m){
+    return map[m] || map[m.toLowerCase()] || m;
+  });
+}
+// Android 原生 AI 桥接（与 Windows exe 共用同一套本地脱敏逻辑）
+// 原生侧只收到已脱敏文本（身份证/手机/订单号为占位符），敏感号不出机
+function setupAndroidAIBridge(){
+  // 已接线则直接返回，保证幂等
+  if (window.mn && typeof window.mn.aiParse === 'function') return true;
+  if (typeof window.AndroidAIParse !== 'undefined' && window.AndroidAIParse && typeof window.AndroidAIParse.aiParse === 'function') {
+    window.mn = window.mn || {};
+    window.__mnAIPending = window.__mnAIPending || {};
+    if (typeof window.__mnAICallback !== 'function') {
+      window.__mnAICallback = function(resp){
+        if (!resp || !resp.id) return;
+        var cb = window.__mnAIPending[resp.id];
+        if (cb) { delete window.__mnAIPending[resp.id]; cb(resp.ok ? null : (resp.error || 'AI解析失败'), resp.ok ? resp.text : null); }
+      };
+    }
+    window.mn.aiParse = function(prompt, settings, cb){
+      var id = 'r' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+      window.__mnAIPending[id] = cb;
+      try { window.AndroidAIParse.aiParse(JSON.stringify({ id: id, prompt: prompt, settings: settings })); }
+      catch(e){ delete window.__mnAIPending[id]; cb(e); }
+    };
+    console.log('[AI] Android 原生桥已接入');
+    return true;
+  }
+  return false;
+}
+// 暴露给原生侧，在 addJavascriptInterface 注入完成后主动调用，消除时序竞态
+window.__mnInitAndroidBridge = function(){ setupAndroidAIBridge(); };
+// 多种时机尝试接线：立即 + DOMContentLoaded + load
+setupAndroidAIBridge();
+window.addEventListener('DOMContentLoaded', setupAndroidAIBridge);
+window.addEventListener('load', setupAndroidAIBridge);
+// 轮询兜底：覆盖接口在脚本执行后才注入（Capacitor 本地服务预载）的场景，最多约 6s
+(function(){
+  if (window.mn && typeof window.mn.aiParse === 'function') return;
+  var n = 0;
+  var t = setInterval(function(){
+    if (setupAndroidAIBridge() || ++n >= 24) { clearInterval(t); if (n >= 24) console.warn('[AI] Android 原生桥注入超时（6s），将回退本地解析'); }
+  }, 250);
+})();
+
+// 网页版兜底通道：无原生桥时直连 AI 服务（OpenAI 兼容接口）。
+// 若浏览器 CORS 拦截或网络失败，调用方会回退本地解析；脱敏逻辑不受影响（发送前已 maskPII）。
+function webAIParse(prompt, s, onResult) {
+  var prov = (typeof AI_DEFAULTS !== 'undefined' && AI_DEFAULTS.providers && AI_DEFAULTS.providers[s.provider || 'deepseek']) || {};
+  var baseURL = (s.baseURL && s.baseURL.trim()) || prov.baseURL || 'https://api.deepseek.com/v1';
+  var model = s.model || prov.model || 'deepseek-chat';
+  var url = baseURL.replace(/\/+$/, '') + '/chat/completions';
+  var sysPrompt = (typeof AI_DEFAULTS !== 'undefined' && AI_DEFAULTS.systemPrompt) || '你是美年大健康个检预约助手，只输出结构化JSON，不输出解释。';
+  var temp = (typeof AI_DEFAULTS !== 'undefined' && typeof AI_DEFAULTS.temperature === 'number') ? AI_DEFAULTS.temperature : 0.1;
+  var body = JSON.stringify({
+    model: model,
+    messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }],
+    temperature: temp,
+    stream: false
+  });
+  console.log('[AI] 网页直连模式: ' + url + ' model=' + model);
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.apiKey },
+    body: body,
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (r) {
+    if (!r.ok) {
+      return r.text().then(function (t) {
+        var msg = 'HTTP ' + r.status;
+        try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg = j.error.message; } catch (e) {}
+        throw new Error(msg);
+      });
+    }
+    return r.json();
+  }).then(function (j) {
+    clearTimeout(timer);
+    var text = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    onResult(null, text || '[]');
+  }).catch(function (e) {
+    clearTimeout(timer);
+    var m = (e && e.message) || String(e);
+    if (/Failed to fetch|NetworkError|abort|Load failed/i.test(m)) m = '网络错误或浏览器跨域限制（CORS）';
+    onResult(new Error(m));
+  });
+}
+function doAIParseOrFallback(raw, btn) {
+  var s;
+  try { s = JSON.parse(localStorage.getItem('miannian_ai_settings')) || {}; } catch(e) {}
+  if (!s || !s.apiKey) { console.log('[AI] 未配置 apiKey，使用本地解析'); doParse(raw, btn); return; }
+  var masked = maskPII(raw);
+  console.log('[AI] 调用 AI 解析（已脱敏，敏感号不出机），model=' + (s.model||'(默认)'));
+  btn.innerHTML = spinner('AI解析中…'); btn.disabled = true;
+  var aiPrompt = '你是美年大健康个检预约助手。下面是一段已脱敏的体检预约原始信息，其中的身份证、手机号、订单号已被替换为占位符（如 [[ID_1]]、[[PHONE_1]]、[[ORDER_1]]），请勿在输出中还原或猜测真实号码。\n\n'+
+    '任务：按"人"切分，提取每个人的结构化字段。\n\n'+
+    '字段说明：\n'+
+    '- name：客户姓名（真实中文，保留）\n'+
+    '- idCard：必须原样使用文本中的 [[ID_n]] 占位符，不要改写\n'+
+    '- phone：必须原样使用文本中的 [[PHONE_n]] 占位符\n'+
+    '- order：如有 [[ORDER_n]] 原样使用，否则空字符串\n'+
+    '- married：已婚 或 未婚\n'+
+    '- gender：男 或 女\n'+
+    '- sales：该人所属销售姓名（如"祁小婷"），若全文统一则每人都填，若分组不同则按实际填写，无则空字符串\n'+
+    '- price：该人套餐金额数字（如 599、999），无则空字符串\n\n'+
+    '忽略词（不是姓名）：门店、奥亚、金茂、七里河、城关区、广场店、分院、预约日期、千爱、线上卡、预约时间、散户、身份证、姓名、电话、订单、编号、套餐。\n\n'+
+    '输出要求：严格只输出一个 JSON 数组，不要任何解释文字：\n'+
+    '[\n  {"name":"客户姓名","idCard":"[[ID_1]]","phone":"[[PHONE_1]]","order":"[[ORDER_1]]","married":"已婚","gender":"男","sales":"","price":"599"}\n]\n\n'+
+    '脱敏原始信息：\n'+ masked.masked;
+
+  var useBridge = !!(window.mn && typeof window.mn.aiParse === 'function');
+  var useHost = (typeof window.aiAssistant === 'function');
+  var onResult = function(err, text) {
+    if (err) {
+      console.error('[AI] 请求失败:', err.message);
+      btn.innerHTML = BTN_PARSE; btn.disabled = false;
+      showToast('AI解析失败：' + err.message + '，回退本地解析', 4000);
+      doParse(raw, btn); return;
+    }
+    console.log('[AI] 返回内容:', text);
+    try {
+      var jsonStr = extractJson(text);
+      var arr = JSON.parse(jsonStr);
+      if (!Array.isArray(arr)) arr = [arr];
+      console.log('[AI] 解析到 ' + arr.length + ' 条记录');
+      var persons = [];
+      for (var i = 0; i < arr.length; i++) {
+        var item = arr[i];
+        if (!item.idCard && !item.name) continue;
+        var idCard = String(item.idCard || '').trim();
+        idCard = unmaskText(idCard, masked.map);
+        var idMatch = idCard.match(/(\d{17}[\dXx])/i);
+        if (idMatch) idCard = idMatch[1].toUpperCase();
+        else if (!/^\d{17}[\dXx]$/i.test(idCard)) continue;
+        var gDigit = parseInt(idCard.charAt(16));
+        var birthYear = parseInt(idCard.substring(6, 10));
+        var age = 2026 - birthYear;
+        var phone = unmaskText(String(item.phone || '').replace(/[-\s]/g, ''), masked.map);
+        var order = unmaskText(String(item.order || '').replace(/[-\s]/g, ''), masked.map);
+        var married = item.married;
+        if (married !== '已婚' && married !== '未婚') married = age >= 26 ? '已婚' : '未婚';
+        var isMale = item.gender === '男' ? true : (item.gender === '女' ? false : (gDigit % 2 === 1));
+        var sales = String(item.sales || '').trim();
+        var price = String(item.price || '').trim();
+        persons.push({ name: String(item.name || '未知').trim(), idCard: idCard, phone: phone, order: order, married: married, isMale: isMale, gender: isMale ? '男' : '女', age: age, sales: sales, price: price });
+      }
+      if (persons.length > 0) { buildResults(persons, btn); return; }
+      console.warn('[AI] 解析后未得到有效人员');
+    } catch(e) { console.error('[AI] JSON 解析失败:', e.message, '原文:', text); }
+    showToast('AI返回格式异常，回退本地解析', 3000); doParse(raw, btn);
+  };
+  if (useBridge) { window.mn.aiParse(aiPrompt, s, onResult); }
+  else if (useHost) { window.aiAssistant(aiPrompt, onResult); }
+  else { console.log('[AI] 无原生桥，尝试网页直连（被浏览器跨域拦截时自动回退本地解析）'); webAIParse(aiPrompt, s, onResult); }
+}
+function extractJson(text){
+  if(!text)return '[]';
+  text=String(text).trim();
+  if(text.charCodeAt(0)===91||text.charCodeAt(0)===123)return text;
+  var start=text.indexOf('[');
+  var end=text.lastIndexOf(']');
+  if(start>=0&&end>start)return text.substring(start,end+1);
+  start=text.indexOf('{');
+  end=text.lastIndexOf('}');
+  if(start>=0&&end>start)return '['+text.substring(start,end+1)+']';
+  return text;
+}
+
+// AI 设置逻辑已迁移到 ai-settings.js
+function doParse(raw, btn) { buildResults(smartParse(raw), btn); }
+
+function buildResults(persons, btn) {
+  var raw = refs.rawInput.value.trim();
+  var auto = extractContext(raw);
+  var gPrice = auto.price || '';
+  var gSales = auto.sales || '';
+  var gOrder = auto.orderNo || '';
+  var customPkg = auto.customPackage || '';
+  if (persons.length === 0) { btn.innerHTML = BTN_PARSE; btn.disabled = false; showToast('未识别到有效身份证', 3000); return; }
+  parsedResults = [];
+  for (var i = 0; i < persons.length; i++) {
+    var p = persons[i];
+    var price = p.price || gPrice;
+    var sp = p.sales || gSales;
+    var order = p.order || gOrder;
+    var pkgName = matchPackage(price, p.isMale, p.married, customPkg, raw);
+    parsedResults.push({ name: p.name || '未知', gender: p.isMale ? '男' : '女', isMale: p.isMale, idCard: "'" + p.idCard, age: p.age, married: p.married, phone: p.phone, dept1: sp + price, dept2: order, packageName: pkgName });
+  }
+  renderResults();
+  btn.innerHTML = BTN_PARSE; btn.disabled = false;
+  showCard(refs.resultCard);
+  setTimeout(function() { scrollTo(refs.resultCard, 'start') }, 100);
+  showToast('成功生成 ' + parsedResults.length + ' 条记录');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+// 自动识别改为静默提取（见 extractContext），无独立面板、无手动"改"
+function verifyIdCardCheckBit(s){
+ var w=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
+ var m=['1','0','X','9','8','7','6','5','4','3','2'];
+ var sum=0;
+ for(var i=0;i<17;i++){sum+=parseInt(s.charAt(i),10)*w[i]}
+ return s.charAt(17).toUpperCase()===m[sum%11];
+}
+function isValidIdCard(v){
+ var s=String(v||'').replace(/^'/,'');
+ if(!/^\d{17}[\dXx]$/.test(s))return false;
+ return verifyIdCardCheckBit(s);
+}
+function idCardWarnings(p){
+ var s=String(p.idCard||'').replace(/^'/,'');
+ if(!s)return ['身份证缺失'];
+ if(!/^\d{17}[\dXx]$/.test(s))return ['身份证格式错误'];
+ if(!verifyIdCardCheckBit(s))return ['身份证校验位错误'];
+ return [];
+}
+function packageWarnings(p){
+ if(p.packageManual)return [];
+ var dm=String(p.dept1||'').match(/(\d+)/);
+ var price=dm?dm[1]:'';
+ if(!price||!p.packageName)return [];
+ var expect=matchPackage(price,p.isMale,p.married,'',refs.rawInput?refs.rawInput.value.trim():'');
+ return p.packageName===expect?[]:['套餐与金额不匹配'];
+}
+function isFlagged(p){return !p.name||p.name==='未知'||!p.phone||!isValidIdCard(p.idCard)||packageWarnings(p).length>0}
+function fmtId(v){
+ var s=String(v||'').replace(/^'/,'');
+ if(s.length!==18)return escapeHtml(s);
+ return '<span class="idg">'+escapeHtml(s.slice(0,6))+'</span><span class="idg">'+escapeHtml(s.slice(6,14))+'</span><span class="idg">'+escapeHtml(s.slice(14))+'</span>';
+}
+function renderResults(){
+ var list=refs.resultList;
+ var summary=refs.resultSummary;
+ var empty=refs.resultEmpty;
+ var actions=refs.resultActions;
+ var n=parsedResults.length;
+ list.innerHTML='';
+ refs.resultCount.textContent=n+'条';
+ refs.personCount.textContent=n+'人';
+ if(n===0){summary.hidden=true;actions.hidden=true;empty.hidden=false;updateSteps();return}
+ empty.hidden=true;actions.hidden=false;summary.hidden=false;
+ var male=0,female=0,bad=0,firstBad=-1;
+ for(var i=0;i<n;i++){
+  var p=parsedResults[i];
+  if(p.gender==='男')male++;else female++;
+  if(isFlagged(p)){bad++;if(firstBad<0)firstBad=i}
+ }
+ var sHtml='<span>共 <b>'+n+'</b> 人</span><span class="sum-sep">·</span>'
+  +'<span>男 <b>'+male+'</b> / 女 <b>'+female+'</b></span><span class="sum-sep">·</span>'
+  +'<span>待核对 <b>'+bad+'</b></span><span class="sum-sep">·</span>'
+  +'<span>部门1 <b>'+escapeHtml(parsedResults[0].dept1||'—')+'</b></span>';
+ if(bad>0)sHtml+='<button type="button" class="sum-jump" onclick="jumpToFlagged()">'+icon('alert',16)+'查看第 '+(firstBad+1)+' 条</button>';
+ summary.className='result-summary'+(bad>0?' has-warn':'');
+ summary.innerHTML=sHtml;
+ for(var j=0;j<n;j++){
+  var r=parsedResults[j];
+  var flagged=isFlagged(r);
+  var warnings=idCardWarnings(r).concat(packageWarnings(r));
+  var hasName=r.name&&r.name!=='未知';
+  var el=document.createElement('article');
+  el.className='p-card'+(flagged?' p-card-warn':'');
+  el.id='pcard-'+j;
+  var h='<header class="p-head"><span class="p-idx">#'+(j+1)+'<span class="p-idx-total"> / '+n+'</span></span>'
+   +'<h3 class="p-name">'+(hasName?escapeHtml(r.name):'<span class="p-val miss">'+icon('alert',16)+'姓名待补充</span>')+'</h3>'
+   +(flagged?'<span class="badge-warn">'+icon('alert',16)+(warnings.length?escapeHtml(warnings[0]):'待核对')+'</span>':'')
+   +'<div class="p-actions">'
+   +'<button type="button" class="act-btn" onclick="editPerson('+j+')" aria-label="编辑第 '+(j+1)+' 条">'+icon('edit',16)+'<span>编辑</span></button>'
+   +'<button type="button" class="act-btn act-danger" onclick="deletePerson('+j+')" aria-label="删除第 '+(j+1)+' 条">'+icon('trash',16)+'<span>删除</span></button>'
+   +'</div></header>';
+  var rows=[
+   ['性别',escapeHtml(r.gender||'—'),''],
+   ['年龄',escapeHtml(String(r.age||'—')),' num'],
+   ['婚否',escapeHtml(r.married||'—'),''],
+   ['电话',r.phone?escapeHtml(r.phone):icon('alert',16)+'待补充',r.phone?' num':' miss'],
+   ['证件号',fmtId(r.idCard),' num'],
+   ['部门1',escapeHtml(r.dept1||'—'),''],
+   ['订单号',r.dept2?escapeHtml(r.dept2):'—',r.dept2?' num':''],
+   ['套餐',escapeHtml(r.packageName||'—'),' pkg']
+  ];
+  if(warnings.length)rows.push(['提示',icon('alert',16)+escapeHtml(warnings.join('，')),' miss']);
+  h+='<div class="p-grid">';
+  for(var k=0;k<rows.length;k++){h+='<div class="p-key">'+rows[k][0]+'</div><div class="p-val'+rows[k][2]+'">'+rows[k][1]+'</div>'}
+  h+='</div>';
+  el.innerHTML=h;
+  list.appendChild(el);
+ }
+ updateSteps();
+}
+function jumpToFlagged(){
+ for(var i=0;i<parsedResults.length;i++){
+  if(isFlagged(parsedResults[i])){scrollTo(document.getElementById('pcard-'+i),'center');return}
+ }
+}
+var pendingUndo=null;
+function deletePerson(idx){
+ var removed=parsedResults[idx];
+ if(!removed)return;
+ parsedResults.splice(idx,1);
+ pendingUndo={item:removed,index:idx};
+ renderResults();
+ var label=(removed.name&&removed.name!=='未知')?removed.name:('第 '+(idx+1)+' 条');
+ showToast('已删除「'+label+'」，剩余 '+parsedResults.length+' 条',5000,'撤销',undoDelete);
+}
+function undoDelete(){
+ if(!pendingUndo)return;
+ var at=Math.min(pendingUndo.index,parsedResults.length);
+ parsedResults.splice(at,0,pendingUndo.item);
+ pendingUndo=null;
+ renderResults();
+ showToast('已撤销删除，共 '+parsedResults.length+' 条');
+}
+function editPerson(idx){
+ var r=parsedResults[idx];if(!r)return;
+ refs.personEditName.value=r.name==='未知'?'':r.name;
+ refs.personEditGender.value=(r.gender==='男'||(r.gender===undefined&&r.isMale))?'男':'女';
+ refs.personEditMarried.value=r.married||'';
+ refs.personEditPhone.value=r.phone||'';
+ var dm=String(r.dept1||'').match(/(\d+)/);
+ refs.personEditPrice.value=dm?dm[1]:'';
+ refs.personEditSales.value=dm?String(r.dept1||'').replace(dm[1],''):String(r.dept1||'');
+ refs.personEditOrder.value=r.dept2||'';
+ refs.personEditPackage.value=r.packageName||'';
+ refs.personEditIdx.value=idx;
+ openSheet(refs.personEditModal);
+}
+function savePersonEdit(){
+ var idx=parseInt(refs.personEditIdx.value);
+ var r=parsedResults[idx];if(!r)return;
+ r.name=refs.personEditName.value.trim()||'未知';
+ r.isMale=refs.personEditGender.value==='男';
+ r.gender=r.isMale?'男':'女';
+ r.married=refs.personEditMarried.value||'';
+ r.phone=refs.personEditPhone.value.trim();
+ var sales=refs.personEditSales.value.trim();
+ var price=refs.personEditPrice.value.trim();
+ r.dept1=sales+price;
+ r.dept2=refs.personEditOrder.value.trim();
+ var pkgInput=refs.personEditPackage.value.trim();
+ r.packageManual=!!pkgInput;
+ r.packageName=pkgInput||matchPackage(price,r.isMale,r.married,'',refs.rawInput.value.trim());
+ closePersonEdit();renderResults();showToast('已更新');
+}
+function closePersonEdit(){closeSheet(refs.personEditModal)}
+function copyToClipboard(){
+ if(parsedResults.length===0){showToast('没有可复制的内容');return}
+ var h=['姓名','性别','工号','证件类型','证件号','年龄','出生日期','婚姻状况','移动电话','部门1','部门2','备注','体检套餐名称','加项包列表','会员类型','新增/删除/修改','邮寄姓名','邮寄电话','邮寄地址'];
+ var lines=[h.join('\t')];
+ for(var i=0;i<parsedResults.length;i++){
+  var r=parsedResults[i];
+  lines.push([r.name,r.gender,' ','ID_CARD',r.idCard,r.age,' ',r.married,r.phone,r.dept1,r.dept2||'',' ',r.packageName,'','','','','',''].join('\t'))}
+ var text=lines.join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showToast('已复制 '+parsedResults.length+' 条记录')}).catch(function(){fallbackCopy(text)})}else{fallbackCopy(text)}}
+function fallbackCopy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showToast('已复制 '+parsedResults.length+' 条记录')}catch(e){showToast('复制失败')}document.body.removeChild(ta)}
+function exportExcel(){
+  if(parsedResults.length===0){showToast('没有可导出的数据');return}
+  var btn=refs.exportBtn;
+  if(btn){btn.innerHTML=spinner('生成中…');btn.disabled=true;}
+  try{
+    console.log('[XLSX] 开始导出, 记录数:', parsedResults.length);
+    var TEMPLATE_B64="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";
+    var bin=atob(TEMPLATE_B64);
+    var u8=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++){u8[i]=bin.charCodeAt(i)}
+    var wb=XLSX.read(u8,{type:'array'});
+    var wsName=wb.SheetNames[0];
+    var ws=wb.Sheets[wsName];
+    var data=[];
+    for(var i=0;i<parsedResults.length;i++){
+      var p=parsedResults[i];
+      var idCardStr=String(p.idCard||'').replace(/'/g,'');
+      data.push([p.name,p.gender,'','ID_CARD',idCardStr,p.age,'',p.married,p.phone,p.dept1,p.dept2||'','',p.packageName,'','','','','','']);
+    }
+    XLSX.utils.sheet_add_aoa(ws,data,{origin:'A4'});
+    ws['!ref']='A1:'+XLSX.utils.encode_cell({r:3+data.length-1,c:18});
+    console.log('[XLSX] 数据填充完成, 范围:', ws['!ref'], '行数:', data.length);
+    // 输出为 Uint8Array（XLSX.write type:'array' 返回 ArrayBuffer，需用 new Uint8Array 包装）
+    var arrBuf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:false});
+    var outU8=new Uint8Array(arrBuf);
+    console.log('[XLSX] 输出文件大小:', outU8.length, '字节');
+    console.log('[XLSX] 文件头:', outU8[0], outU8[1], outU8[2], outU8[3], '(应为 80 75 3 4)');
+    var rand6=Math.floor(100000+Math.random()*900000).toString();
+    var fn='MN_export_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'_'+rand6+'.xlsx';
+    // 统一使用 Blob 下载（不依赖 Filesystem，避免 base64 不解码的 bug）
+    var blob=new Blob([outU8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=fn;
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    },1000);
+    console.log('[XLSX] 下载已触发, 文件名:', fn);
+    var lastExport={blob:blob,filename:fn};
+    showToast('导出成功：'+fn,6000,'打开/分享',function(){openOrShareExport(lastExport)});
+  }catch(e){
+    console.error('[XLSX] 导出异常:', e.message, e.stack);
+    showToast('生成失败：'+e.message,5000);
+  }finally{
+    if(btn){btn.innerHTML=BTN_EXPORT;btn.disabled=false;}
+  }
+}
+/* 导出后的「打开/分享」：优先走宿主原生能力，Web 兜底重新下载 */
+function openOrShareExport(exp){
+ if(!exp||!exp.blob){showToast('文件已过期，请重新导出');return}
+ var XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ // Electron：保存到系统下载目录并直接打开
+ if(window.mn&&typeof window.mn.saveAndOpenFile==='function'){
+  exp.blob.arrayBuffer().then(function(buf){
+   return window.mn.saveAndOpenFile({filename:exp.filename,data:Array.from(new Uint8Array(buf))});
+  }).then(function(res){
+   if(res&&res.error)showToast('打开失败：'+res.error,4000);
+  }).catch(function(e){showToast('打开失败：'+(e&&e.message?e.message:e),4000)});
+  return;
+ }
+ // Android：写入缓存后经 FileProvider 调起系统分享面板（可选打开方式）
+ if(window.AndroidSaver&&typeof window.AndroidSaver.shareBlobAsFile==='function'){
+  var reader=new FileReader();
+  reader.onload=function(){
+   var b64=String(reader.result||'').split(',')[1]||'';
+   if(!b64){showToast('读取文件失败',4000);return}
+   try{window.AndroidSaver.shareBlobAsFile(b64,exp.filename,XLSX_MIME)}catch(e){showToast('调用原生分享失败',4000)}
+  };
+  reader.onerror=function(){showToast('读取文件失败',4000)};
+  reader.readAsDataURL(exp.blob);
+  return;
+ }
+ // Web/PWA 兜底：再次触发下载
+ var url=URL.createObjectURL(exp.blob);
+ var a=document.createElement('a');
+ a.href=url;a.download=exp.filename;a.style.display='none';
+ document.body.appendChild(a);a.click();
+ setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},1000);
+}
+document.addEventListener('DOMContentLoaded',function(){
+ refs={
+  rawInput: document.querySelector('#rawInput'),
+  parseBtn: document.querySelector('#parseBtn'),
+  exportBtn: document.querySelector('#exportBtn'),
+  resultCard: document.querySelector('#resultCard'),
+  resultList: document.querySelector('#resultList'),
+  resultSummary: document.querySelector('#resultSummary'),
+  resultEmpty: document.querySelector('#resultEmpty'),
+  resultActions: document.querySelector('#resultActions'),
+  resultCount: document.querySelector('#resultCount'),
+  personCount: document.querySelector('#personCount'),
+  inputCard: document.querySelector('#inputCard'),
+  toast: document.querySelector('#toast'),
+  toastMsg: document.querySelector('#toastMsg'),
+  toastAction: document.querySelector('#toastAction'),
+  helpModal: document.querySelector('#helpModal'),
+  personEditModal: document.querySelector('#personEditModal'),
+  personEditIdx: document.querySelector('#personEditIdx'),
+  personEditName: document.querySelector('#personEditName'),
+  personEditGender: document.querySelector('#personEditGender'),
+  personEditMarried: document.querySelector('#personEditMarried'),
+  personEditPhone: document.querySelector('#personEditPhone'),
+  personEditSales: document.querySelector('#personEditSales'),
+  personEditPrice: document.querySelector('#personEditPrice'),
+  personEditOrder: document.querySelector('#personEditOrder'),
+  personEditPackage: document.querySelector('#personEditPackage'),
+  packageMapOverlay: document.querySelector('#packageMapOverlay'),
+  pkgMapList: document.querySelector('#pkgMapList'),
+  pkgMapPrice: document.querySelector('#pkgMapPrice'),
+  pkgMapName: document.querySelector('#pkgMapName'),
+  pkgMapGender: document.querySelector('#pkgMapGender'),
+  pkgMapMarried: document.querySelector('#pkgMapMarried'),
+  schemeSelect: document.querySelector('#schemeSelect'),
+  schemeNameInput: document.querySelector('#schemeNameInput'),
+  schemeMeta: document.querySelector('#schemeMeta'),
+  batchImportText: document.querySelector('#batchImportText'),
+  batchPreview: document.querySelector('#batchPreview'),
+  schemeImportText: document.querySelector('#schemeImportText'),
+  schemeLibList: document.querySelector('#schemeLibList'),
+  schemeLibBtn: document.querySelector('#schemeLibBtn')
+ };
+ var input=refs.rawInput;
+ if(input){input.addEventListener('input',updateInputCount);input.addEventListener('paste',function(){setTimeout(updateInputCount,100)});}
+ var ta=refs.toastAction;
+ if(ta)ta.addEventListener('click',function(){var f=toastAction;hideToast();if(f)f()});
+ document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();parseData();return}
+  if(e.key==='Escape'&&sheetStack.length){e.preventDefault();closeSheet(sheetStack[sheetStack.length-1].el)}
+ });
+ updateSteps();
+ applyNativeChrome();
+ applyActiveScheme();
+});
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js")})}
+</script>
+<script src="ai-defaults.js"></script>
+<script src="ai-settings.js"></script>
+<script src="cpexcel.js"></script>
+<script src="xlsx.full.min.js"></script>
+<!-- AI 设置逻辑在 ai-settings.js；旧 settings.js 模块已废弃，切勿重新引入 -->
+</body>
+</html>
+
+
+
+
+
