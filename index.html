@@ -359,7 +359,7 @@ select.input-field{-webkit-appearance:none;appearance:none}
 </details>
 <details class="scheme-block">
 <summary>批量粘贴导入（从 Excel 复制）</summary>
-<p class="input-hint">每行一条：金额、套餐名，可选性别（男/女）、婚否（已婚/未婚），用 Tab 或逗号分隔；性别/婚否留空表示不限。</p>
+<p class="input-hint">支持两种格式：<br>① 分列式：金额、套餐名，可选性别（男/女）、婚否（已婚/未婚），用 Tab 或逗号分隔；<br>② 名称内嵌式：如「美青年·畅享套餐599-男」，自动提取价格和后缀的性别/婚否。标题行自动跳过。</p>
 <textarea id="batchImportText" rows="5" placeholder="158&#9;常规入职体检-男&#9;男&#10;158&#9;常规入职体检-女未婚&#9;女&#9;未婚&#10;520&#9;520通用套餐"></textarea>
 <div class="ai-actions"><button type="button" class="act-btn" onclick="batchImportPreview()">解析并预览</button></div>
 <div id="batchPreview"></div>
@@ -883,6 +883,28 @@ function clearCustomPackages(){
  showToast('已清空当前方案');
 }
 /* ---- 批量粘贴导入（Excel 复制：金额 Tab 套餐名 [性别] [婚否]） ---- */
+function smartBatchLine(line){
+ // 智能识别：「2627年双节联动-美青年·畅享套餐599-男」这类名称内嵌价格的写法
+ // 后缀性别/婚否：-男 / -女 / -女未婚 / -女已婚 / -已婚 / -未婚
+ var g='all',m='all',name=line;
+ var suf=name.match(/[-—–\s](男|女未婚|女已婚|女|已婚|未婚)\s*$/);
+ if(suf){
+  var s=suf[1];
+  if(s==='男')g='男';
+  else if(s==='女')g='女';
+  else if(s==='已婚')m='已婚';
+  else if(s==='未婚')m='未婚';
+  else if(s==='女未婚'){g='女';m='未婚'}
+  else if(s==='女已婚'){g='女';m='已婚'}
+  name=name.slice(0,suf.index).trim();
+ }
+ // 价格：取最后一个 2-5 位数字串，排除紧随「年」的年份（如 2627年）
+ var nums=[],re=/\d{2,5}(?!\d|年)/g,nm;
+ while((nm=re.exec(name))!==null)nums.push(nm[0]);
+ if(!nums.length)return null;
+ var price=nums[nums.length-1];
+ return {price:price,gender:g,married:m,name:name};
+}
 function parseBatchLines(text){
  var ok=[],err=[];
  var lines=String(text||'').split(/\r?\n/);
@@ -892,7 +914,19 @@ function parseBatchLines(text){
   var parts=line.split(/\t|,|，|\s{2,}/);
   var fields=[];
   for(var j=0;j<parts.length;j++){var p=parts[j].trim();if(p)fields.push(p)}
-  if(fields.length<2){err.push('第'+(i+1)+'行：至少需要「金额」和「套餐名」');continue}
+  if(fields.length===1&&/^[1-9]\d{1,4} /.test(line)){
+   var sp=line.indexOf(' ');
+   fields=[line.slice(0,sp).trim(),line.slice(sp+1).trim()];
+  }
+  if(fields.length<2){
+   // 分列失败，尝试智能识别（名称内嵌价格+后缀性别）
+   var smart=smartBatchLine(line);
+   if(smart){ok.push(smart);continue}
+   // 无数字的行视为标题/注释，静默跳过；有数字但无法识别才报错
+   // 含数字但识别不出金额才提示（大概率是缺价格的套餐行）；纯文字行（标题等）静默跳过
+   if(/\d{2,5}/.test(line))err.push('第'+(i+1)+'行「'+line.slice(0,24)+(line.length>24?'…':'')+'」缺少金额');
+   continue;
+  }
   var price=fields[0],name=fields[1];
   if(!/^[1-9]\d*$/.test(price)){err.push('第'+(i+1)+'行：金额「'+price+'」无效');continue}
   var g='all',m='all';
