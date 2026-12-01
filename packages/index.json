@@ -7,6 +7,13 @@
       "file": "default-2026.json",
       "updated": "2026-12-01",
       "count": 64
+    },
+    {
+      "name": "2627年双节联动",
+      "region": "通用",
+      "file": "sjld-2027.json",
+      "updated": "2026-12-01",
+      "count": 21
     }
   ]
 }
