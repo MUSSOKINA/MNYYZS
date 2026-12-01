@@ -217,6 +217,42 @@ select.input-field{-webkit-appearance:none;appearance:none}
 .scheme-block summary::before{content:'\25B8 ';color:var(--muted)}
 .scheme-block[open] summary::before{content:'\25BE '}
 .batch-err{color:var(--error);font-size:var(--t-sm);margin-top:var(--s-2)}
+/* ============ 视觉焕新（覆盖层：置于末尾覆盖上方旧规则，勿删） ============ */
+:root{
+--primary:#0D9488;--primary-dark:#0B6E63;--primary-light:#D6EEEB;--primary-subtle:#E4F3F1;
+--bg:#EEF4F3;--border:#D9E3E1;--border-subtle:#E7EEEC;--border-input:#A7B8B5;
+--elev-card:0 1px 2px rgba(14,44,41,.04),0 10px 30px rgba(14,44,41,.06);
+}
+body{background:linear-gradient(180deg,#F3F8F7 0%,#EAF1F0 100%)}
+.app-header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);background:rgba(255,255,255,.86);border-bottom:1px solid var(--border-subtle)}
+.app-logo{background:linear-gradient(135deg,#14B8A6,#0F766E);color:#fff;border-radius:10px;box-shadow:0 4px 12px rgba(13,148,136,.35)}
+.card{border-radius:var(--r-lg);box-shadow:var(--elev-card);border:1px solid var(--border-subtle)}
+.btn{border-radius:var(--r-md);transition:transform var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease),background-color var(--dur-2) var(--ease),filter var(--dur-2) var(--ease)}
+.btn-primary{background:linear-gradient(135deg,#14B8A6 0%,#0D9488 55%,#0F766E 100%);box-shadow:0 6px 16px rgba(13,148,136,.32)}
+.btn-primary:active{background:linear-gradient(135deg,#0D9488,#0B6E63);transform:scale(.98);box-shadow:0 2px 8px rgba(13,148,136,.25)}
+.btn-success{background:linear-gradient(135deg,#34D399 0%,#10B981 55%,#059669 100%);box-shadow:0 6px 16px rgba(16,185,129,.30)}
+.btn-success:active{transform:scale(.98);box-shadow:0 2px 8px rgba(16,185,129,.25);filter:none}
+.btn-outline{border-radius:var(--r-md);border-color:#9FD4CE;color:var(--primary-dark)}
+.btn-outline:active{transform:scale(.98)}
+.example-chip{box-shadow:0 1px 2px rgba(14,44,41,.05)}
+textarea,.input-field{border-radius:var(--r-md)}
+.icon-btn:hover{background:var(--surface-2)}
+.count-badge{background:linear-gradient(135deg,#D6EEEB,#CDEBE7)}
+.result-summary{background:var(--card);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
+.result-summary.has-warn{background:var(--warn-subtle);border-color:#F2DFC0}
+.p-card{border-radius:var(--r-md);box-shadow:0 1px 2px rgba(14,44,41,.03)}
+.p-card:hover{box-shadow:0 6px 18px rgba(14,44,41,.07)}
+.modal-content,.sheet{border-radius:20px 20px 0 0}
+.chip{border-radius:var(--r-md)}
+.step{border-radius:var(--r-pill)}
+/* 焕新补充：弹层内按钮实体化 */
+.ai-actions .act-btn{background:var(--primary-subtle);border-radius:var(--r-md);min-height:46px}
+.ai-actions .act-btn:active{background:var(--primary-light)}
+.ai-actions .act-btn.act-danger{background:var(--danger-subtle)}
+.scheme-bar .act-btn{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:0 var(--s-4)}
+.scheme-bar .act-btn:active{background:var(--border-subtle)}
+.scheme-bar .act-btn.act-danger{background:var(--danger-subtle);border-color:transparent;color:var(--error)}
+#fetchModelsBtn{background:var(--primary-subtle);border-radius:var(--r-md);padding:0 var(--s-4)}
 /* ============ reduced motion ============ */
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
