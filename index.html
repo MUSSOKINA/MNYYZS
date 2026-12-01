@@ -216,6 +216,9 @@ select.input-field{-webkit-appearance:none;appearance:none}
 .scheme-block summary{cursor:pointer;font-weight:600;font-size:var(--t-sm);color:var(--text);padding:var(--s-2) 0;list-style:none}
 .scheme-block summary::before{content:'\25B8 ';color:var(--muted)}
 .scheme-block[open] summary::before{content:'\25BE '}
+.scheme-prompt{height:68px;max-height:68px;overflow:auto;margin:var(--s-3) 0 0;text-align:left;line-height:22px;user-select:text;-webkit-user-select:text}
+.scheme-prompt.is-expanded{height:55dvh;max-height:55dvh}
+.scheme-prompt code{display:block;background:transparent;color:inherit;padding:0;font:inherit;white-space:pre-wrap;word-break:break-word}
 .batch-err{color:var(--error);font-size:var(--t-sm);margin-top:var(--s-2)}
 /* ============ 视觉焕新（覆盖层：置于末尾覆盖上方旧规则，勿删） ============ */
 :root{
@@ -414,6 +417,131 @@ textarea,.input-field{border-radius:var(--r-md)}
 </div>
 <textarea id="schemeImportText" rows="4" placeholder="粘贴别人分享的方案 JSON"></textarea>
 <div class="ai-actions"><button type="button" class="act-btn" onclick="schemeImportText()">导入方案</button></div>
+<p class="input-hint"><strong>AI 生成提示词</strong>：默认只显示两行，点击“查看完整提示词”可展开；复制无需展开。将提示词发给任意 AI，并在末尾粘贴原始套餐资料。</p>
+<div class="ai-actions"><button type="button" class="act-btn" onclick="schemePromptCopy()">复制提示词</button><button type="button" class="act-btn" id="schemePromptToggleBtn" onclick="schemePromptToggle()" aria-expanded="false" aria-controls="schemePromptBox">查看完整提示词</button></div>
+<pre class="example-box scheme-prompt" id="schemePromptBox" tabindex="0" aria-label="套餐方案 JSON 生成提示词"><code id="schemePromptText">你是“MN预约助手套餐方案 JSON 转换器”。请把我提供的原始套餐资料转换成可直接导入 MN预约助手 v2.5 的方案 JSON。
+
+【最终输出要求】
+1. 只输出一个完整、合法的 JSON 对象，第一个字符必须是 {，最后一个字符必须是 }。
+2. 不要输出 Markdown 代码块、解释、标题、注释、前言或结尾。
+3. 不要省略任何套餐，不要编造原始资料中不存在的套餐。
+4. 输出前必须在内部逐项检查所有规则，但不要输出检查过程。
+5. 如果资料不完整，按下面的默认规则处理，不要向我提问，不要输出错误说明。
+
+【JSON 结构】
+{
+  "name": "方案名称",
+  "region": "地区",
+  "updated": "更新日期",
+  "mappings": [
+    {
+      "price": "正整数金额",
+      "gender": "男或女",
+      "married": "all、已婚或未婚",
+      "name": "完整套餐名称"
+    }
+  ]
+}
+
+【顶层字段规则】
+1. name：方案名称。优先使用原始资料中的名称；没有则根据资料概括一个简短名称；无法概括时填写“导入的方案”。
+2. region：地区名称。资料未提供地区时填写空字符串 ""。
+3. updated：资料明确提供更新日期时，转换为 "YYYY-MM-DD"；未提供或无法确定时填写空字符串 ""，不要猜测日期。
+4. mappings：必须是非空数组，每个套餐对应数组中的一个对象。
+5. 不要添加 id、version、description 等未列出的字段。
+
+【每条 mappings 记录规则】
+1. 每条记录必须且只能包含 price、gender、married、name 四个字段，不得省略。
+2. price：
+   - 必须是 JSON 字符串，例如 "520"，不要写成数字 520。
+   - 只能包含正整数数字，不得包含小数、负数、前导零、千分位、空格、货币符号或“元”。
+   - 正确："40"、"158"、"1299"。
+   - 错误："040"、"520元"、"¥520"、"1,299"、"99.9"、"0"、"-10"。
+   - 金额应取该套餐的实际价格，不要误取年份、年龄、编号或套餐名称中的其他数字。
+3. gender 只能使用 "男" 或 "女"，最终 JSON 中不得出现 "gender":"all"：
+   - "男"：男性版本，married 固定为 "all"，名称以 "-男" 结尾。
+   - "女"：女性版本，married 必须按资料填写 "已婚" 或 "未婚"，名称分别以 "-女已婚" 或 "-女未婚" 结尾。
+   - 不得使用“男性”“女性”“不限”“通用”“M”“F”等其他写法。
+4. married 只能使用 "all"、"已婚" 或 "未婚"：
+   - 男性记录固定使用 "all"。
+   - 女性记录不得使用 "all"，必须展开或保留为“女已婚”“女未婚”两类。
+   - 不得使用“不限”“通用”“未知”等其他写法。
+5. 通用套餐必须展开：
+   - 原始资料写明“不限性别”“不限婚否”“男女通用”，或没有限定性别和婚否时，不得只生成一条 all/all 记录，必须依次生成三条：
+     ① {"price":"原金额","gender":"男","married":"all","name":"基础套餐名-男"}
+     ② {"price":"原金额","gender":"女","married":"已婚","name":"基础套餐名-女已婚"}
+     ③ {"price":"原金额","gender":"女","married":"未婚","name":"基础套餐名-女未婚"}
+   - 基础套餐名：如果名称开头就是该套餐金额，删除这个金额及其后的空格或分隔符；例如 "520 通用套餐" 的基础套餐名为 "通用套餐"，三条名称依次为 "通用套餐-男"、"通用套餐-女已婚"、"通用套餐-女未婚"。
+   - 除删除开头标价和追加上述人群后缀外，其余名称文字、数字和标点必须保留。
+6. 仅限定女性但没有限定婚否时，必须生成“女已婚”和“女未婚”两条；不得只生成一条 married 为 all 的女性记录。
+7. 原始资料明确提供具体人群版本时，按资料生成。例如资料只有“女已婚”，就只生成女已婚记录，不要再生成男性或女未婚版本。
+8. 原始资料明确区分多个适用人群时，必须分别生成记录。例如同价套餐分为“男”“女未婚”“女已婚”，应生成三条记录。
+9. name 必须非空；不要擅自润色、翻译或缩写；不要重复添加已经存在的人群后缀。
+10. price、gender、married 三个字段完全相同且 name 也相同的重复记录，只保留一条。
+11. 不要把空行、标题、说明文字或无效条目放进 mappings。
+【转换示例】
+原始资料：
+方案：2026年线上开门红
+地区：上海
+158 常规入职体检-男，仅男性
+158 常规入职体检-女未婚，仅女性且未婚
+520 通用套餐，不限性别和婚否
+
+对应的正确输出结构为：
+{
+  "name": "2026年线上开门红",
+  "region": "上海",
+  "updated": "",
+  "mappings": [
+    {
+      "price": "158",
+      "gender": "男",
+      "married": "all",
+      "name": "常规入职体检-男"
+    },
+    {
+      "price": "158",
+      "gender": "女",
+      "married": "未婚",
+      "name": "常规入职体检-女未婚"
+    },
+    {
+      "price": "520",
+      "gender": "男",
+      "married": "all",
+      "name": "通用套餐-男"
+    },
+    {
+      "price": "520",
+      "gender": "女",
+      "married": "已婚",
+      "name": "通用套餐-女已婚"
+    },
+    {
+      "price": "520",
+      "gender": "女",
+      "married": "未婚",
+      "name": "通用套餐-女未婚"
+    }
+  ]
+}
+以上示例仅用于说明格式；正式输出时必须全部替换为下方真实资料，不得保留示例中的任何套餐。
+
+【输出前静默自检】
+1. 是否只输出了 JSON，没有代码块和其他文字？
+2. 是否所有字段名和字符串都使用英文双引号？
+3. 是否没有注释、尾随逗号、未闭合括号或单引号？
+4. 是否至少有一条 mappings 记录？
+5. 是否每条记录都恰好包含四个必需字段？
+6. 是否所有 price 都是符合要求的正整数字符串？
+7. 是否所有 gender 都只有“男”或“女”，且男性 married 为 all、女性 married 为已婚或未婚？
+8. 是否所有 name 都非空，且通用套餐已删除开头标价并添加正确的人群后缀？
+9. 是否每个通用套餐都恰好展开为“男、女已婚、女未婚”三条，且没有 all/all 记录？
+
+现在请转换以下原始资料：
+【原始套餐资料开始】
+在这里粘贴套餐文字、表格或其他资料
+【原始套餐资料结束】</code></pre>
 </details>
 <details class="scheme-block">
 <summary>在线方案库</summary>
@@ -1054,6 +1182,20 @@ function schemeImportText(){
  if(!ta.value.trim()){showToast('请先粘贴方案 JSON');return}
  if(schemeImportFromText(ta.value))ta.value='';
 }
+function schemePromptCopy(){
+ var el=document.getElementById('schemePromptText');if(!el)return;
+ var txt=el.textContent.trim();
+ var msg='提示词已复制，可粘贴给任意 AI';
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){showToast(msg)},function(){fallbackCopy(txt,msg)})}
+ else{fallbackCopy(txt,msg)}
+}
+function schemePromptToggle(){
+ var el=document.getElementById('schemePromptBox'),btn=document.getElementById('schemePromptToggleBtn');if(!el||!btn)return;
+ var expanded=el.classList.toggle('is-expanded');
+ btn.textContent=expanded?'收起提示词':'查看完整提示词';
+ btn.setAttribute('aria-expanded',expanded?'true':'false');
+ if(!expanded)el.scrollTop=0;
+}
 /* ---- 在线方案库 ---- */
 function fetchLibJson(path,cb){
  var i=0;
@@ -1482,7 +1624,7 @@ function copyToClipboard(){
   lines.push([r.name,r.gender,' ','ID_CARD',r.idCard,r.age,' ',r.married,r.phone,r.dept1,r.dept2||'',' ',r.packageName,'','','','','',''].join('\t'))}
  var text=lines.join('\n');
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showToast('已复制 '+parsedResults.length+' 条记录')}).catch(function(){fallbackCopy(text)})}else{fallbackCopy(text)}}
-function fallbackCopy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showToast('已复制 '+parsedResults.length+' 条记录')}catch(e){showToast('复制失败')}document.body.removeChild(ta)}
+function fallbackCopy(t,msg){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showToast(msg||'已复制 '+parsedResults.length+' 条记录')}catch(e){showToast('复制失败')}document.body.removeChild(ta)}
 function exportExcel(){
   if(parsedResults.length===0){showToast('没有可导出的数据');return}
   var btn=refs.exportBtn;
