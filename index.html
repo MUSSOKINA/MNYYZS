@@ -91,6 +91,10 @@ h1,h2,h3{font-weight:600;line-height:var(--lh-tight)}
 .icon-btn .label-full{display:inline}
 }
 /* ============ layout ============ */
+.app-footer{display:flex;justify-content:center;align-items:center;gap:var(--s-2);padding:var(--s-3) 0 var(--s-2);color:var(--meta);font-size:var(--t-xs)}
+.author-wechat{display:inline-flex;align-items:center;gap:var(--s-1);min-height:36px;padding:0 var(--s-2);border-radius:var(--r-sm);color:var(--primary);font-weight:600;cursor:pointer}
+.author-wechat:hover{background:var(--primary-subtle);color:var(--primary-dark)}
+.author-wechat .ic{width:14px;height:14px}
 .container{padding:var(--s-4);max-width:600px;margin:0 auto;padding-bottom:calc(var(--s-7) + env(safe-area-inset-bottom))}
 @media(min-width:480px){.container{padding:var(--s-5);padding-bottom:calc(var(--s-8) + env(safe-area-inset-bottom))}}
 @media(min-width:768px){.container{max-width:760px;padding:var(--s-7);padding-bottom:calc(var(--s-8) + env(safe-area-inset-bottom))}}
@@ -399,6 +403,8 @@ textarea,.input-field{border-radius:var(--r-md)}
 </div>
 </div>
 </section>
+<footer class="app-footer"><span>作者微信：</span><button type="button" class="author-wechat" onclick="copyAuthorWechat()" title="点击复制作者微信" aria-label="复制作者微信 WLeere">WLeere<svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+</footer>
 </main>
 <!-- 自动识别编辑弹窗已移除 -->
 <div class="modal-overlay" id="personEditModal" role="dialog" aria-modal="true" aria-labelledby="personEditTitle" onclick="if(event.target===this)closePersonEdit()">
@@ -1846,6 +1852,10 @@ function copyToClipboard(){
  var text=lines.join('\n');
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showToast('已复制 '+parsedResults.length+' 条记录')}).catch(function(){fallbackCopy(text)})}else{fallbackCopy(text)}}
 function fallbackCopy(t,msg){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showToast(msg||'已复制 '+parsedResults.length+' 条记录')}catch(e){showToast('复制失败')}document.body.removeChild(ta)}
+function copyAuthorWechat(){
+ var text='WLeere',msg='作者微信 WLeere 已复制';
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){showToast(msg)}).catch(function(){fallbackCopy(text,msg)})}else{fallbackCopy(text,msg)}
+}
 function exportExcel(){
   if(parsedResults.length===0){showToast('没有可导出的数据');return}
   var btn=refs.exportBtn;
