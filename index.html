@@ -44,17 +44,56 @@ h1,h2,h3{font-weight:600;line-height:var(--lh-tight)}
 .ic{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 .ic-16{width:16px;height:16px}.ic-20{width:20px;height:20px}.ic-24{width:24px;height:24px}
 /* ============ header ============ */
-.app-header{background:var(--card);border-bottom:1px solid var(--border);padding:var(--s-4) var(--s-5);padding-top:calc(var(--s-4) + env(safe-area-inset-top));position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:var(--s-2)}
+.app-header{background:var(--card);border-bottom:1px solid var(--border);padding:var(--s-3) var(--s-4);padding-top:calc(var(--s-3) + env(safe-area-inset-top));position:sticky;top:0;z-index:100}
+.header-inner{width:100%;max-width:760px;margin:0 auto;display:flex;align-items:center;gap:var(--s-3)}
 .app-brand{display:flex;align-items:center;gap:var(--s-3);flex:1;min-width:0}
-.app-logo{width:34px;height:34px;flex:none;background:var(--primary-subtle);color:var(--primary);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center}
-.app-header h1{font-size:var(--t-lg);letter-spacing:var(--tr-tight)}
-.app-header .subtitle{font-size:var(--t-xs);color:var(--meta);margin-top:2px;display:flex;align-items:center;gap:var(--s-2);line-height:var(--lh-snug)}
+.app-logo{width:36px;height:36px;flex:none;background:var(--primary-subtle);color:var(--primary);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center}
+.brand-copy{min-width:0}
+.app-header h1{font-size:var(--t-lg);letter-spacing:var(--tr-tight);white-space:nowrap}
+.app-header .subtitle{font-size:var(--t-xs);color:var(--meta);margin-top:2px;display:flex;align-items:center;gap:var(--s-2);line-height:var(--lh-snug);white-space:nowrap}
 .ver{background:var(--surface-2);color:var(--muted);padding:1px 6px;border-radius:var(--r-xs);font-size:var(--t-xs);font-weight:600;font-family:var(--font-num);letter-spacing:var(--tr-wide)}
-.icon-btn{color:var(--muted);border-radius:var(--r-sm);min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
+.header-actions{display:flex;align-items:center;gap:var(--s-1);flex:none}
+.icon-btn{color:var(--muted);border:1px solid transparent;border-radius:var(--r-sm);min-width:42px;min-height:42px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background-color var(--dur-2) var(--ease),color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.icon-btn .action-label{display:none;font-size:var(--t-xs);font-weight:600;white-space:nowrap}
+.icon-btn .label-full{display:none}
 .icon-btn:active{background:var(--surface-2);color:var(--text)}
+@media(max-width:380px){
+.app-header{padding-left:var(--s-2);padding-right:var(--s-2)}
+.header-inner{gap:var(--s-2)}
+.app-logo{width:32px;height:32px}
+.app-header h1{font-size:15px}
+.app-header .subtitle{font-size:11px}
+.subtitle-text{display:none}
+.header-actions{gap:0}
+.icon-btn{min-width:40px;min-height:40px;padding:0}
+}
+@media(min-width:600px){
+.app-header{padding:12px 20px;padding-top:calc(12px + env(safe-area-inset-top))}
+.header-inner{gap:var(--s-5)}
+.app-logo{width:40px;height:40px}
+.app-header h1{font-size:18px}
+.header-actions{gap:6px}
+.icon-btn{min-height:40px;border-color:var(--border-subtle);background:rgba(255,255,255,.72)}
+.icon-btn .action-label{display:inline}
+.icon-btn .label-compact{display:inline}
+.icon-btn .label-full{display:none}
+}
+
+@media(min-width:960px){
+.app-header{padding:14px 24px;padding-top:calc(14px + env(safe-area-inset-top))}
+.header-inner{gap:var(--s-7)}
+.app-logo{width:42px;height:42px}
+.app-header h1{font-size:20px}
+.header-actions{gap:var(--s-2)}
+.icon-btn{min-height:42px;padding:0 12px}
+.icon-btn .action-label{font-size:var(--t-sm)}
+.icon-btn .label-compact{display:none}
+.icon-btn .label-full{display:inline}
+}
 /* ============ layout ============ */
 .container{padding:var(--s-4);max-width:600px;margin:0 auto;padding-bottom:calc(var(--s-7) + env(safe-area-inset-bottom))}
 @media(min-width:480px){.container{padding:var(--s-5);padding-bottom:calc(var(--s-8) + env(safe-area-inset-bottom))}}
+@media(min-width:768px){.container{max-width:760px;padding:var(--s-7);padding-bottom:calc(var(--s-8) + env(safe-area-inset-bottom))}}
 /* ============ card ============ */
 .card{background:var(--card);border-radius:var(--r-md);box-shadow:var(--elev-1);margin-bottom:var(--s-4);overflow:hidden}
 .card-header{padding:var(--s-4) var(--s-5) var(--s-3);display:flex;align-items:center;gap:var(--s-3);font-size:var(--t-md);font-weight:600;color:var(--text)}
@@ -239,7 +278,7 @@ body{background:linear-gradient(180deg,#F3F8F7 0%,#EAF1F0 100%)}
 .btn-outline:active{transform:scale(.98)}
 .example-chip{box-shadow:0 1px 2px rgba(14,44,41,.05)}
 textarea,.input-field{border-radius:var(--r-md)}
-.icon-btn:hover{background:var(--surface-2)}
+.icon-btn:hover{background:var(--primary-subtle);color:var(--primary-dark);border-color:var(--primary-light)}
 .count-badge{background:linear-gradient(135deg,#D6EEEB,#CDEBE7)}
 .result-summary{background:var(--card);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
 .result-summary.has-warn{background:var(--warn-subtle);border-color:#F2DFC0}
@@ -272,10 +311,14 @@ textarea,.input-field{border-radius:var(--r-md)}
 <body>
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M6.61 6.61A18.15 18.15 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M20.5 12.5 12.8 20.2a2 2 0 0 1-2.8 0L3 13.2a2 2 0 0 1 0-2.8l7.7-7.7a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8Z"/><circle cx="12" cy="12" r="2"/></symbol></svg>
 <header class="app-header">
-<div class="app-brand"><div class="app-logo"><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg></div><div><h1>MN预约助手</h1><div class="subtitle">一键生成体检导入名单 <span class="ver">v2.5</span></div></div></div>
-<button class="icon-btn" type="button" onclick="showPackageMapSettings()" aria-label="套餐映射"><svg class="ic ic-20" aria-hidden="true"><use href="#i-package"/></svg></button>
-<button class="icon-btn" type="button" onclick="showAISettings()" aria-label="AI 大模型配置"><svg class="ic ic-20" aria-hidden="true"><use href="#i-settings"/></svg></button>
-<button class="icon-btn" type="button" onclick="toggleHelp()" aria-label="使用说明"><svg class="ic ic-20" aria-hidden="true"><use href="#i-help"/></svg></button>
+<div class="header-inner">
+<div class="app-brand"><div class="app-logo"><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg></div><div class="brand-copy"><h1>MN预约助手</h1><div class="subtitle"><span class="subtitle-text">一键生成体检导入名单</span><span class="ver">v2.5</span></div></div></div>
+<nav class="header-actions" aria-label="快捷功能">
+<button class="icon-btn" type="button" onclick="showPackageMapSettings()" aria-label="套餐映射" title="套餐映射"><svg class="ic ic-20" aria-hidden="true"><use href="#i-package"/></svg><span class="action-label">套餐映射</span></button>
+<button class="icon-btn" type="button" onclick="showAISettings()" aria-label="AI 大模型配置" title="AI 大模型配置"><svg class="ic ic-20" aria-hidden="true"><use href="#i-settings"/></svg><span class="action-label"><span class="label-compact">AI 配置</span><span class="label-full">AI 大模型配置</span></span></button>
+<button class="icon-btn" type="button" onclick="toggleHelp()" aria-label="使用说明" title="使用说明"><svg class="ic ic-20" aria-hidden="true"><use href="#i-help"/></svg><span class="action-label">使用说明</span></button>
+</nav>
+</div>
 </header>
 <main class="container" id="app">
 <section class="card" id="inputCard">
