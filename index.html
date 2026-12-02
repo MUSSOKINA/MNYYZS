@@ -399,6 +399,7 @@ textarea,.input-field{border-radius:var(--r-md)}
 </div>
 <label class="ai-field">套餐名称
 <input id="pkgMapName" type="text" placeholder="如 2026年中大促-520通用套餐"></label>
+<p class="input-hint">不限 / 不限会自动生成男、女未婚、女已婚三条；女性 / 不限会生成女未婚、女已婚两条。</p>
 </div>
 <div class="ai-actions"><button type="button" class="act-btn" onclick="addCustomPackage()">新增映射</button></div>
 </details>
@@ -870,6 +871,23 @@ function sanitizeMappings(arr){
   var marr=(m.married==='已婚'||m.married==='未婚')?m.married:'all';
   out.push({price:price,gender:g,married:marr,name:name});
  }
+ return expandPackageMappings(out);
+}
+function expandPackageMappings(arr){
+ var out=[];
+ if(!Array.isArray(arr))return out;
+ for(var i=0;i<arr.length;i++){
+  var m=arr[i];
+  if(!m||typeof m!=='object'){out.push(m);continue}
+  var universal=m.gender==='all'&&m.married==='all';
+  var femaleUniversal=m.gender==='女'&&m.married==='all';
+  if(!universal&&!femaleUniversal){out.push(m);continue}
+  var name=String(m.name||'').trim();
+  var base=name.replace(/-(?:女未婚|女已婚|男|女)$/,'')||name;
+  if(universal)out.push({price:m.price,gender:'男',married:'all',name:base+'-男'});
+  out.push({price:m.price,gender:'女',married:'未婚',name:base+'-女未婚'});
+  out.push({price:m.price,gender:'女',married:'已婚',name:base+'-女已婚'});
+ }
  return out;
 }
 function loadSchemes(){
@@ -892,6 +910,12 @@ function loadSchemes(){
   }
  }catch(e){}
  if(!list.length){list=[{id:genSchemeId(),name:'默认方案',region:'',updated:'',mappings:[]}];changed=true}
+ // 兼容已保存的通用映射：自动拆成男、女未婚、女已婚，避免「不限/不限」只命中一类人群
+ for(var i=0;i<list.length;i++){
+  var sch=list[i];if(!sch||!Array.isArray(sch.mappings))continue;
+  var expanded=expandPackageMappings(sch.mappings);
+  if(JSON.stringify(expanded)!==JSON.stringify(sch.mappings)){sch.mappings=expanded;changed=true}
+ }
  if(changed)saveSchemes(list);
  return list;
 }
@@ -999,6 +1023,7 @@ function schemeDelete(){
  showToast('已删除方案');
 }
 function saveActiveMappings(mappings){
+ mappings=expandPackageMappings(mappings);
  var list=loadSchemes();
  var active=getActiveScheme();
  for(var i=0;i<list.length;i++)if(list[i].id===active.id){list[i].mappings=mappings;list[i].updated=todayStr()}
@@ -1029,13 +1054,14 @@ function addCustomPackage(){
  var name=nameEl.value.trim();
  if(!price||!/^[1-9]\d*$/.test(price)){showToast('请输入有效的套餐金额');priceEl.focus();return}
  if(!name){showToast('请输入套餐名称');nameEl.focus();return}
+ var added=(genderEl.value==='all'&&marriedEl.value==='all')?3:((genderEl.value==='女'&&marriedEl.value==='all')?2:1);
  var list=ACTIVE_SCHEME_MAP.slice();
  list.push({price:price,gender:genderEl.value,married:marriedEl.value,name:name});
  saveActiveMappings(list);
  priceEl.value='';nameEl.value='';genderEl.value='all';marriedEl.value='all';
  renderPackageMapList();
  renderSchemeSelect();
- showToast('已新增套餐映射');
+ showToast(added>1?'已新增 '+added+' 条映射':'已新增套餐映射');
 }
 function removeCustomPackage(idx){
  var list=ACTIVE_SCHEME_MAP.slice();
@@ -1116,6 +1142,7 @@ function batchImportPreview(){
  var ta=refs.batchImportText,box=refs.batchPreview;
  if(!ta||!box)return;
  var r=parseBatchLines(ta.value);
+ r.ok=expandPackageMappings(r.ok);
  if(!r.ok.length&&!r.err.length){box.innerHTML='';showToast('请先粘贴内容');return}
  var h='';
  for(var i=0;i<r.ok.length;i++){
