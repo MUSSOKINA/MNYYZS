@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "schemes": [
     {
       "name": "默认方案·2026开门红/年中大促",
@@ -14,6 +14,13 @@
       "file": "sjld-2027.json",
       "updated": "2026-12-01",
       "count": 21
+    },
+    {
+      "name": "11.1以后25兰州公司线上方案",
+      "region": "兰州",
+      "file": "lanzhou-2025-after-1101.json",
+      "updated": "2026-12-02",
+      "count": 48
     }
   ]
 }
