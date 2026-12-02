@@ -77,29 +77,153 @@ function onAIEnabledChange() {
   status.classList.toggle('is-off', !enabled.checked);
 }
 
-// 将预设和线上 /models 结果写入 datalist，输入框本身始终可自由编辑。
+var AI_MODEL_CACHE = {};
+try { AI_MODEL_CACHE = JSON.parse(localStorage.getItem('miannian_ai_model_cache')) || {}; } catch (e) { AI_MODEL_CACHE = {}; }
+var aiModelState = { models: [], filter: '', open: false, activeIndex: -1, initialized: false };
+
+function filteredAIModels() {
+  var filter = aiModelState.filter.trim().toLowerCase();
+  if (!filter) return aiModelState.models.slice();
+  return aiModelState.models.filter(function (id) { return id.toLowerCase().indexOf(filter) >= 0; });
+}
+
+function visibleAIModels() { return filteredAIModels().slice(0, 200); }
+
+function renderModelList() {
+  var list = document.getElementById('aiModelListbox');
+  var empty = document.getElementById('aiModelEmpty');
+  var count = document.getElementById('aiModelCount');
+  var input = document.getElementById('aiModel');
+  if (!list || !empty || !input) return;
+  var all = filteredAIModels();
+  var models = visibleAIModels();
+  list.innerHTML = '';
+  models.forEach(function (id, index) {
+    var option = document.createElement('button');
+    option.type = 'button';
+    option.id = 'aiModelOption-' + index;
+    option.className = 'ai-model-option' + (index === aiModelState.activeIndex ? ' is-active' : '') + (id === input.value ? ' is-selected' : '');
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', id === input.value ? 'true' : 'false');
+    option.textContent = id;
+    option.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    option.addEventListener('click', function () { selectAIModel(id); });
+    list.appendChild(option);
+  });
+  list.hidden = models.length === 0;
+  empty.hidden = models.length !== 0;
+  empty.textContent = aiModelState.models.length ? '没有匹配项，可直接使用当前输入的模型 ID' : '暂无在线模型列表，可直接输入模型 ID';
+  if (count) count.textContent = aiModelState.models.length ? (all.length + ' / ' + aiModelState.models.length + ' 个模型' + (all.length > models.length ? '（显示前 ' + models.length + ' 个）' : '')) : '可手动输入任意模型 ID';
+  var active = list.querySelector('.is-active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function openAIModelDropdown(filter) {
+  var dropdown = document.getElementById('aiModelDropdown');
+  var input = document.getElementById('aiModel');
+  if (!dropdown || !input) return;
+  aiModelState.filter = typeof filter === 'string' ? filter : aiModelState.filter;
+  aiModelState.open = true;
+  dropdown.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  renderModelList();
+}
+
+function closeAIModelDropdown() {
+  var dropdown = document.getElementById('aiModelDropdown');
+  var input = document.getElementById('aiModel');
+  aiModelState.open = false;
+  aiModelState.activeIndex = -1;
+  aiModelState.filter = '';
+  if (dropdown) dropdown.hidden = true;
+  if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+}
+
+function selectAIModel(id) {
+  var input = document.getElementById('aiModel');
+  if (input) input.value = id;
+  closeAIModelDropdown();
+}
+
+function moveAIModelActive(delta) {
+  var models = visibleAIModels();
+  if (!models.length) return;
+  if (aiModelState.activeIndex < 0) aiModelState.activeIndex = delta > 0 ? -1 : 0;
+  aiModelState.activeIndex = (aiModelState.activeIndex + delta + models.length) % models.length;
+  var input = document.getElementById('aiModel');
+  if (input) input.setAttribute('aria-activedescendant', 'aiModelOption-' + aiModelState.activeIndex);
+  renderModelList();
+}
+
+// 将预设和线上 /models 结果写入可搜索选择器，输入框始终允许自由编辑。
 function renderModelSelect(models, provider, selectedModel) {
   var input = document.getElementById('aiModel');
-  var list = document.getElementById('aiModelOptions');
-  if (!input || !list) return;
+  if (!input) return;
   var current = typeof selectedModel === 'string' ? selectedModel : input.value.trim();
   if (!current) current = defaultModelFor(provider);
+  var remoteModels = models && models.length ? models.slice() : (AI_MODEL_CACHE[provider] || []).slice();
+  if (models && models.length) {
+    AI_MODEL_CACHE[provider] = remoteModels.slice().sort();
+    try { localStorage.setItem('miannian_ai_model_cache', JSON.stringify(AI_MODEL_CACHE)); } catch (e) {}
+  }
   var seen = {};
   var ids = [];
-  defaultModelList(provider).concat((models || []).slice().sort()).forEach(function (id) {
+  defaultModelList(provider).concat(remoteModels.sort()).forEach(function (id) {
     id = String(id || '').trim();
     if (!id || seen[id]) return;
     seen[id] = true;
     ids.push(id);
   });
-  list.innerHTML = '';
-  ids.forEach(function (id) {
-    var option = document.createElement('option');
-    option.value = id;
-    list.appendChild(option);
-  });
+  aiModelState.models = ids;
   input.value = current;
+  closeAIModelDropdown();
+  renderModelList();
 }
+
+function setupAIModelPicker() {
+  if (aiModelState.initialized) return;
+  var picker = document.getElementById('aiModelPicker');
+  var input = document.getElementById('aiModel');
+  var toggle = document.getElementById('aiModelDropdownToggle');
+  if (!picker || !input || !toggle) return;
+  aiModelState.initialized = true;
+  input.addEventListener('focus', function () {
+    if (!aiModelState.open) { this.select(); openAIModelDropdown(''); }
+  });  input.addEventListener('click', function () {
+    if (this.value && this.selectionStart === this.selectionEnd) this.select();
+    if (!aiModelState.open) openAIModelDropdown('');
+  });
+  input.addEventListener('input', function () {
+    aiModelState.activeIndex = 0;
+    openAIModelDropdown(this.value);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!aiModelState.open) openAIModelDropdown('');
+      moveAIModelActive(e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter') {
+      var models = visibleAIModels();
+      if (aiModelState.open && aiModelState.activeIndex >= 0 && models[aiModelState.activeIndex]) {
+        e.preventDefault();
+        selectAIModel(models[aiModelState.activeIndex]);
+      } else if (aiModelState.open) { e.preventDefault(); closeAIModelDropdown(); }
+    } else if (e.key === 'Escape') {
+      if (aiModelState.open) { e.preventDefault(); closeAIModelDropdown(); }
+    } else if (e.key === 'Tab') { closeAIModelDropdown(); }
+  });
+  toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  toggle.addEventListener('click', function () {
+    if (aiModelState.open) { closeAIModelDropdown(); return; }
+    input.focus();
+    input.select();
+    openAIModelDropdown('');
+  });
+  document.addEventListener('mousedown', function (e) { if (!picker.contains(e.target)) closeAIModelDropdown(); });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupAIModelPicker);
+else setupAIModelPicker();
 
 function readAIForm() {
   var providerEl = document.getElementById('aiProvider');
@@ -174,7 +298,7 @@ function toggleAIKeyVisibility() {
   btn.innerHTML = '<svg class="ic ic-20" aria-hidden="true"><use href="' + iconId + '"/></svg>';
 }
 
-function closeAISettings() { closeSheet(document.getElementById('aiSettingsOverlay')); }
+function closeAISettings() { closeAIModelDropdown(); closeSheet(document.getElementById('aiSettingsOverlay')); }
 
 function setFetchBtnBusy(busy) {
   var btn = document.getElementById('fetchModelsBtn');
@@ -252,6 +376,7 @@ function onAiProviderChange() {
 function saveAISettings() {
   var settings = readAIForm();
   if (!validateAIForm(settings, false)) return;
+  closeAIModelDropdown();
   localStorage.setItem('miannian_ai_settings', JSON.stringify(settings));
   updateAIStatus(settings);
   closeAISettings();

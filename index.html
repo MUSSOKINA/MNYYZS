@@ -254,6 +254,18 @@ select.input-field{-webkit-appearance:none;appearance:none}
 .ai-model-row{display:flex;align-items:flex-start;gap:var(--s-2)}
 .ai-model-row input{flex:1;min-width:0}
 .ai-model-row .act-btn{flex:none;margin-top:var(--s-2);background:var(--primary-subtle)}
+.ai-model-picker{position:relative;flex:1;min-width:0}
+.ai-model-picker input{padding-right:38px}
+.ai-model-toggle{position:absolute;right:1px;top:var(--s-2);width:38px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:0 var(--r-md) var(--r-md) 0;color:var(--muted);cursor:pointer}
+.ai-model-toggle:hover{color:var(--primary);background:var(--primary-subtle)}
+.ai-model-dropdown{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:0 12px 32px rgba(14,44,41,.16)}
+.ai-model-list{display:flex;flex-direction:column;padding:var(--s-1)}
+.ai-model-option{display:flex;align-items:center;width:100%;min-height:40px;padding:var(--s-2) var(--s-3);border-radius:var(--r-sm);color:var(--text);font-family:var(--font-num);font-size:var(--t-xs);line-height:var(--lh-snug);text-align:left;cursor:pointer;word-break:break-all}
+.ai-model-option:hover,.ai-model-option.is-active{background:var(--primary-subtle);color:var(--primary-dark)}
+.ai-model-option.is-selected::after{content:'✓';margin-left:auto;padding-left:var(--s-2);color:var(--primary);font-weight:700}
+.ai-model-empty{padding:var(--s-4);color:var(--meta);font-size:var(--t-xs);line-height:var(--lh-normal);text-align:center}
+.ai-model-count{display:block;margin-top:2px;color:var(--meta);font-size:var(--t-xs)}
+@media(max-width:480px){.ai-model-dropdown{max-height:240px}.ai-model-option{min-height:44px}}
 .ai-settings-actions{margin-top:var(--s-5)}
 .ai-settings .ai-settings-actions .config-save{background:var(--primary);color:#fff}
 .ai-settings .ai-settings-actions .act-btn:not(.config-save){background:var(--surface-2);color:var(--muted)}
@@ -475,9 +487,8 @@ textarea,.input-field{border-radius:var(--r-md)}
 <section class="ai-config-section" aria-label="模型与参数">
 <h3>模型与参数</h3>
 <label class="ai-field">模型 ID
-<div class="ai-model-row"><input id="aiModel" class="input-field" type="text" list="aiModelOptions" placeholder="输入模型 ID，如 deepseek-chat" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="fetchModelsBtn" class="act-btn" onclick="fetchModels()">获取模型</button></div>
-<datalist id="aiModelOptions"></datalist></label>
-<div class="input-hint" id="aiModelHint">可直接输入任意模型 ID；获取列表只用于辅助选择，部分服务不支持 <code>/models</code> 也不影响手动配置。</div>
+<div class="ai-model-row"><div class="ai-model-picker" id="aiModelPicker"><input id="aiModel" class="input-field" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aiModelListbox" placeholder="搜索或选择模型 ID" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="aiModelDropdownToggle" class="ai-model-toggle" aria-label="展开模型列表" tabindex="-1"><svg class="ic ic-16" aria-hidden="true"><use href="#i-chevron"/></svg></button><div class="ai-model-dropdown" id="aiModelDropdown" hidden><div class="ai-model-list" id="aiModelListbox" role="listbox" aria-label="模型列表"></div><div class="ai-model-empty" id="aiModelEmpty" hidden>没有匹配项，可直接使用当前输入的模型 ID</div></div></div><button type="button" id="fetchModelsBtn" class="act-btn" onclick="fetchModels()">获取模型</button></div></label>
+<div class="input-hint" id="aiModelHint">点击输入框即可展开并筛选，无需先删除；支持点击、上下键和 Enter 切换，也可手动输入任意模型 ID。<span id="aiModelCount" class="ai-model-count"></span></div>
 <label class="ai-field">Temperature <span class="ai-label-tip">高级</span>
 <select id="aiTemperature">
 <option value="default">默认（0.1，输出更稳定）</option>
