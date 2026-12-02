@@ -431,17 +431,34 @@ textarea,.input-field{border-radius:var(--r-md)}
 <h3>服务接入</h3>
 <label class="ai-field">服务商
 <select id="aiProvider" onchange="onAiProviderChange()">
+<optgroup label="通用模型服务">
 <option value="deepseek">DeepSeek</option>
-<option value="qwen">通义千问</option>
-<option value="moonshot">Kimi / Moonshot</option>
-<option value="zhipu">智谱 GLM</option>
+<option value="qwen">通义千问（标准 API）</option>
+<option value="moonshot">Kimi / Moonshot（标准 API）</option>
+<option value="zhipu">智谱 GLM（标准 API）</option>
 <option value="siliconflow">硅基流动</option>
-<option value="doubao">豆包 / 火山方舟</option>
+<option value="doubao">豆包 / 火山方舟（标准 API）</option>
 <option value="hunyuan">腾讯混元</option>
+<option value="minimax">MiniMax（OpenAI API）</option>
 <option value="openai">OpenAI</option>
 <option value="openrouter">OpenRouter</option>
+<option value="google">Google Gemini（OpenAI 兼容）</option>
+<option value="nvidia">NVIDIA NIM</option>
+<option value="github">GitHub Models</option>
+</optgroup>
+<optgroup label="Coding Plan / 编程订阅">
+<option value="aliyun-coding">阿里云百炼 Coding Plan</option>
+<option value="aliyun-token">阿里云百炼 Token Plan</option>
+<option value="volcengine-coding">火山方舟 Coding Plan</option>
+<option value="zhipu-coding">智谱 GLM Coding Plan（中国）</option>
+<option value="zai-coding">Z.ai GLM Coding Plan（国际）</option>
+<option value="kimi-coding">Kimi Code（中国）</option>
+<option value="tencent-tokenhub">腾讯 TokenHub</option>
+</optgroup>
+<optgroup label="本地与自定义">
 <option value="ollama">Ollama / 本地服务</option>
 <option value="custom">自定义 OpenAI 兼容</option>
+</optgroup>
 </select></label>
 <label class="ai-field"><span class="ai-label-row">Base URL <span class="ai-label-tip">可编辑</span></span>
 <input id="aiBaseURL" class="input-field" type="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false"></label>
@@ -466,7 +483,7 @@ textarea,.input-field{border-radius:var(--r-md)}
 </select></label>
 </section>
 <div class="ai-actions ai-settings-actions"><button type="button" class="act-btn config-save" onclick="saveAISettings()">保存配置</button><button type="button" class="act-btn" onclick="closeAISettings()">取消</button></div>
-<div class="ai-config-note">实际可用模型和参数以服务商接口为准。网页版受 CORS 限制时，请使用 Windows 或 Android 客户端。</div>
+<div class="ai-config-note">Coding Plan / Token Plan 请使用对应套餐的 API Key，不要与标准 API 混用；使用范围以服务商协议为准。实际可用模型和参数以服务商接口为准。网页版受 CORS 限制时，请使用 Windows 或 Android 客户端。</div>
 </div>
 </div>
 </div>
