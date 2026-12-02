@@ -430,18 +430,19 @@ textarea,.input-field{border-radius:var(--r-md)}
 <div class="modal-content">
 <div class="sheet-header"><svg class="ic ic-20" aria-hidden="true"><use href="#i-help"/></svg><h2 class="sheet-title" id="helpTitle">使用说明</h2><button class="modal-close" type="button" onclick="toggleHelp()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div class="help-text">
-<p>输入格式说明：</p>
-<ol><li>粘贴客户原始信息，系统自动解析姓名、身份证、手机号</li><li>结果可复制到剪贴板，或直接导出 XLSX 模板文件</li><li>导出的 XLSX 已含完整模板，无需再手动粘贴</li></ol>
-<p>解析规则：</p>
-<ul><li>身份证第17位奇数为男、偶数为女</li><li>未提供婚否时，年龄&ge;26岁=已婚，&lt;26岁=未婚</li><li>年龄根据身份证年份计算（当前2026年）</li><li>电话自动去除分隔符；只有 1 个带「电话」标签的号码时视为全员共用</li><li>部门1 = 销售姓名 + 套餐金额（如 张三599）</li><li>部门2 = wxo 开头的订单编号（选填）</li><li>套餐名称按套餐金额自动匹配</li></ul>
+<p>快速使用：</p>
+<ol><li>粘贴体检人员信息，点击「解析并生成」。</li><li>核对姓名、电话、部门1和套餐后，复制名单或导出 XLSX。</li><li>结果顶部会显示 AI / 本地解析来源、记录数和本次耗时。</li></ol>
+<p>套餐映射：</p>
+<ul><li>默认使用「2627年双节联动」。其他地区方案可在「套餐映射 → 在线方案库」导入。</li><li>不限性别和婚否会自动拆成「男、女未婚、女已婚」；女性不限婚否会拆成两条。</li><li>同价不同套餐可在原文加入关键词辅助匹配，如「守护」或「心脑血管」。</li><li>支持单条添加、Excel 批量粘贴、JSON 导入导出和方案切换。</li></ul>
+<p>AI 大模型配置：</p>
+<ul><li>选择服务商后 Base URL 会自动填入；Coding Plan 请用对应套餐 Key，不要与普通 API 混用。</li><li>API Key 仅保存在当前设备；Ollama 等本地无鉴权服务可留空。</li><li>模型 ID 支持搜索切换和手动输入，列表会缓存，并按接口地址分别保存。</li><li>Temperature 默认 0.1；模型不接受该参数时可选「不发送」。AI 失败会自动回退本地解析。</li><li>身份证、手机号、订单号会先在本地脱敏，再发送给模型。</li></ul>
 <p>示例输入：</p>
 <div class="example-box">姓名张三
 身份证 110101199001011237
 电话 13800138000
 已婚
 
-或：张三 110101199001011237 13800138000 已婚 999 李四</div>
-</div>
+或：张三 110101199001011237 13800138000 已婚 999 李四</div></div>
 </div>
 </div>
 <div class="modal-overlay" id="aiSettingsOverlay" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle" onclick="if(event.target===this)closeAISettings()">
@@ -1076,7 +1077,14 @@ function loadSchemes(){
    changed=true;
   }
  }catch(e){}
- if(!list.length){list=[{id:genSchemeId(),name:'默认方案',region:'',updated:'',mappings:[]}];changed=true}
+ var hasMappings=false,hasDefault2627=false;
+ for(var di=0;di<list.length;di++){if(list[di]&&list[di].mappings&&list[di].mappings.length)hasMappings=true;if(list[di]&&list[di].name==='2627年双节联动')hasDefault2627=true}
+ if(!list.length||(!hasMappings&&!hasDefault2627)){
+  var d=typeof DEFAULT_SCHEME_DATA!=='undefined'?DEFAULT_SCHEME_DATA:{name:'默认方案',region:'',updated:'',mappings:[]};
+  list=[{id:genSchemeId(),name:d.name,region:d.region||'',updated:d.updated||'',mappings:sanitizeMappings(d.mappings||[])}];
+  try{localStorage.setItem(ACTIVE_SCHEME_KEY,list[0].id)}catch(e){}
+  changed=true;
+ }
  // 兼容已保存的通用映射：自动拆成男、女未婚、女已婚，避免「不限/不限」只命中一类人群
  for(var i=0;i<list.length;i++){
   var sch=list[i];if(!sch||!Array.isArray(sch.mappings))continue;
@@ -1090,7 +1098,12 @@ function saveSchemes(list){try{localStorage.setItem(SCHEMES_KEY,JSON.stringify(l
 function getActiveScheme(){
  var list=loadSchemes();
  var id=localStorage.getItem(ACTIVE_SCHEME_KEY)||'';
- for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];
+ for(var i=0;i<list.length;i++)if(list[i].id===id){
+  if(list[i].name==='默认方案'&&(!list[i].mappings||!list[i].mappings.length)){
+   for(var j=0;j<list.length;j++)if(list[j].name==='2627年双节联动'){localStorage.setItem(ACTIVE_SCHEME_KEY,list[j].id);return list[j]}
+  }
+  return list[i];
+ }
  localStorage.setItem(ACTIVE_SCHEME_KEY,list[0].id);
  return list[0];
 }
