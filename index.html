@@ -1006,7 +1006,7 @@ function matchPackage(price,isMale,married,custom,rawText){
 var SCHEMES_KEY='miannian_schemes';
 var ACTIVE_SCHEME_KEY='miannian_active_scheme';
 var LEGACY_CUSTOM_KEY='miannian_custom_packages';
-var SCHEME_LIB_BASES=['https://cdn.jsdelivr.net/gh/MUSSOKINA/MNYYZS@main','https://mussokina.github.io/MNYYZS','https://raw.githubusercontent.com/MUSSOKINA/MNYYZS/main'];
+var SCHEME_LIB_BASES=['https://mussokina.github.io/MNYYZS','https://raw.githubusercontent.com/MUSSOKINA/MNYYZS/main','https://cdn.jsdelivr.net/gh/MUSSOKINA/MNYYZS@main'];
 var ACTIVE_SCHEME_MAP=[];
 function todayStr(){try{return new Date().toISOString().slice(0,10)}catch(e){return ''}}
 function genSchemeId(){return 's'+Date.now().toString(36)+Math.floor(Math.random()*46655).toString(36)}
@@ -1120,6 +1120,7 @@ function showPackageMapSettings(){
  renderSchemeSelect();
  renderPackageMapList();
  openSheet(refs.packageMapOverlay);
+ loadSchemeLibrary();
 }
 function closePackageMapSettings(){closeSheet(refs.packageMapOverlay);}
 function renderSchemeSelect(){
@@ -1389,8 +1390,8 @@ function fetchLibJson(path,cb){
  var i=0;
  function next(){
   if(i>=SCHEME_LIB_BASES.length){cb('无法连接在线方案库，请检查网络');return}
-  var url=SCHEME_LIB_BASES[i]+'/'+path;
-  fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  var url=SCHEME_LIB_BASES[i]+'/'+path+(path.indexOf('?')>=0?'&':'?')+'_='+Date.now();
+  fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
    .then(function(j){cb(null,j,SCHEME_LIB_BASES[i])})
    .catch(function(){i++;next()});
  }
@@ -1409,7 +1410,7 @@ function loadSchemeLibrary(){
   var h='';
   for(var i=0;i<items.length;i++){
    var it=items[i];
-   h+='<div class="pkg-map-item"><div class="pkg-map-meta"><span class="pkg-map-name">'+escapeHtml(it.name||it.file)+'</span><span class="pkg-map-tag">'+escapeHtml(it.region||'')+(it.updated?' · '+escapeHtml(it.updated):'')+'</span></div><button type="button" class="pkg-map-del" style="color:var(--primary)" onclick="importSchemeFromLib('+i+')">导入</button></div>';
+   h+='<div class="pkg-map-item"><div class="pkg-map-meta"><span class="pkg-map-name">'+escapeHtml(it.name||it.file)+'</span><span class="pkg-map-tag">'+escapeHtml(it.region||'')+(it.count?' · '+escapeHtml(it.count)+'条':'')+(it.updated?' · '+escapeHtml(it.updated):'')+'</span></div><button type="button" class="pkg-map-del" style="color:var(--primary)" onclick="importSchemeFromLib('+i+')">导入</button></div>';
   }
   box.innerHTML=h;
   box._libItems=items;
