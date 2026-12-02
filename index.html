@@ -221,6 +221,43 @@ select.input-field{-webkit-appearance:none;appearance:none}
 .ai-field select:focus-visible,.ai-field input:focus-visible{border-color:var(--primary);box-shadow:var(--focus-ring)}
 .input-with-toggle{display:flex;gap:var(--s-3);align-items:center;margin-top:var(--s-2)}
 .input-with-toggle input{flex:1;margin-top:0}
+#aiSettingsOverlay{align-items:center;padding:var(--s-5)}
+#aiSettingsOverlay .modal-content{max-width:640px;border-radius:20px;padding:var(--s-6)}
+.ai-settings .ai-config-head{display:flex;align-items:flex-start;gap:var(--s-3);margin-bottom:var(--s-4)}
+.ai-protocol{color:var(--primary-dark);font-weight:700;font-size:var(--t-sm)}
+.ai-config-subtitle{font-size:var(--t-xs);color:var(--meta);margin-top:var(--s-1)}
+.ai-status{flex:none;margin-left:auto;padding:3px 9px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--muted);font-size:var(--t-xs);font-weight:600;white-space:nowrap}
+.ai-status.is-on{background:var(--success-subtle);color:var(--success)}
+.ai-status.is-off{background:var(--surface-2);color:var(--muted)}
+.ai-privacy{display:flex;align-items:flex-start;gap:var(--s-2);padding:var(--s-3);border-radius:var(--r-md);background:var(--primary-subtle);color:var(--primary-dark);font-size:var(--t-xs);line-height:var(--lh-normal);font-weight:400}
+.ai-privacy>.ic{margin-top:2px;flex:none}
+.ai-enable-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);padding:var(--s-4) 0;cursor:pointer;color:var(--text);font-size:var(--t-sm)}
+.ai-enable-row span{display:flex;flex-direction:column;gap:2px}
+.ai-enable-row small{color:var(--meta);font-weight:400;font-size:var(--t-xs)}
+.ai-enable-row input{appearance:none;-webkit-appearance:none;width:44px;height:26px;flex:none;border:1px solid var(--border-input);border-radius:var(--r-pill);background:var(--border);cursor:pointer;position:relative;transition:background-color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.ai-enable-row input::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform var(--dur-2) var(--ease)}
+.ai-enable-row input:checked{background:var(--primary);border-color:var(--primary)}
+.ai-enable-row input:checked::before{transform:translateX(18px)}
+.ai-enable-row input:focus-visible{box-shadow:var(--focus-ring)}
+.ai-config-section{border-top:1px solid var(--border-subtle);padding-top:var(--s-2)}
+.ai-config-section+ .ai-config-section{margin-top:var(--s-3)}
+.ai-config-section h3{font-size:var(--t-sm);color:var(--text);margin:var(--s-2) 0 var(--s-3)}
+.ai-settings .ai-field{margin:var(--s-3) 0}
+.ai-label-row{display:flex;align-items:center;gap:var(--s-2)}
+.ai-label-tip{font-size:var(--t-xs);font-weight:400;color:var(--meta)}
+.ai-model-row{display:flex;align-items:flex-start;gap:var(--s-2)}
+.ai-model-row input{flex:1;min-width:0}
+.ai-model-row .act-btn{flex:none;margin-top:var(--s-2);background:var(--primary-subtle)}
+.ai-settings-actions{margin-top:var(--s-5)}
+.ai-settings .ai-settings-actions .config-save{background:var(--primary);color:#fff}
+.ai-settings .ai-settings-actions .act-btn:not(.config-save){background:var(--surface-2);color:var(--muted)}
+.ai-config-note{margin-top:var(--s-3);font-size:var(--t-xs);color:var(--meta);line-height:var(--lh-normal);font-weight:400}
+@media(max-width:599px){
+#aiSettingsOverlay{align-items:flex-end;padding:0}
+#aiSettingsOverlay .modal-content{max-width:600px;border-radius:20px 20px 0 0;padding:var(--s-5) var(--s-5) calc(var(--s-6) + env(safe-area-inset-bottom))}
+.ai-config-subtitle{max-width:240px}
+.ai-model-row .act-btn{padding:0 10px}
+}
 .ai-actions{display:flex;gap:10px;margin-top:16px}
 .ai-actions .act-btn{flex:1}
 /* ============ help ============ */
@@ -386,32 +423,50 @@ textarea,.input-field{border-radius:var(--r-md)}
 <div class="modal-overlay" id="aiSettingsOverlay" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle" onclick="if(event.target===this)closeAISettings()">
 <div class="modal-content">
 <div class="sheet-header"><svg class="ic ic-20" aria-hidden="true"><use href="#i-settings"/></svg><h2 class="sheet-title" id="aiSettingsTitle">AI 大模型配置</h2><button class="modal-close" type="button" onclick="closeAISettings()" aria-label="关闭"><svg class="ic ic-20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-<div class="help-text">
-<p>开启后解析优先用 AI 理解复杂表述（分组、姓名后置等）。<b>身份证、手机号、订单号会先在本地替换为占位符，绝不以明文送出本机。</b>网页版会尝试直连 AI 服务，若被浏览器跨域拦截将自动回退本地解析。</p>
+<div class="help-text ai-settings">
+<div class="ai-config-head"><div><div class="ai-protocol">OpenAI Chat Completions 兼容</div><div class="ai-config-subtitle">选择服务商预设，也可以接入任意兼容服务。</div></div><span class="ai-status" id="aiConfigStatus">未配置</span></div>
+<div class="ai-privacy"><svg class="ic ic-16" aria-hidden="true"><use href="#i-check"/></svg><span><b>隐私保护</b>：身份证、手机号、订单号会先在本地替换为占位符，再以脱敏文本请求模型。API Key 仅保存在当前设备。</span></div>
+<label class="ai-enable-row" for="aiEnabled"><span><b>启用 AI 解析</b><small>关闭后使用本地解析，已填写的配置仍会保留</small></span><input id="aiEnabled" type="checkbox" role="switch" onchange="onAIEnabledChange()" checked></label>
+<section class="ai-config-section" aria-label="服务接入">
+<h3>服务接入</h3>
 <label class="ai-field">服务商
 <select id="aiProvider" onchange="onAiProviderChange()">
 <option value="deepseek">DeepSeek</option>
 <option value="qwen">通义千问</option>
+<option value="moonshot">Kimi / Moonshot</option>
+<option value="zhipu">智谱 GLM</option>
+<option value="siliconflow">硅基流动</option>
+<option value="doubao">豆包 / 火山方舟</option>
 <option value="hunyuan">腾讯混元</option>
+<option value="openai">OpenAI</option>
+<option value="openrouter">OpenRouter</option>
+<option value="ollama">Ollama / 本地服务</option>
 <option value="custom">自定义 OpenAI 兼容</option>
 </select></label>
-<label class="ai-field">API Key
-<div class="input-with-toggle"><input id="aiKey" type="password" placeholder="sk-..." autocomplete="off"><button type="button" class="key-toggle" id="aiKeyToggle" onclick="toggleAIKeyVisibility()" aria-label="显示 API Key"><svg class="ic ic-20" aria-hidden="true"><use href="#i-eye"/></svg></button></div></label>
-<label class="ai-field">模型
-<div style="display:flex;align-items:center;gap:8px">
-  <select id="aiModel" class="input-field" style="flex:1">
-    <option value="">选择模型...</option>
-  </select>
-  <button type="button" id="fetchModelsBtn" class="act-btn" onclick="fetchModels()">获取模型</button>
-</div>
-<input id="aiModelCustom" type="text" placeholder="或手动输入模型名（如 deepseek-chat）" style="font-size:13px;margin-top:6px">
-</label>
-<label class="ai-field">Base URL（自定义时填）
-<input id="aiBaseURL" type="text" placeholder="https://.../v1"></label>
-<div class="ai-actions">
-<button type="button" class="act-btn" onclick="saveAISettings()">保存</button>
-<button type="button" class="act-btn act-danger" onclick="closeAISettings()">取消</button>
-</div>
+<label class="ai-field"><span class="ai-label-row">Base URL <span class="ai-label-tip">可编辑</span></span>
+<input id="aiBaseURL" class="input-field" type="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false"></label>
+<div class="input-hint">通常填写到 <code>/v1</code>，应用会自动请求 <code>/chat/completions</code>；粘贴完整接口地址也会自动整理。</div>
+<label class="ai-field"><span class="ai-label-row">API Key <span class="ai-label-tip" id="aiKeyRequirement">必填</span></span>
+<div class="input-with-toggle"><input id="aiKey" type="password" placeholder="sk-..." autocomplete="new-password" autocapitalize="off" spellcheck="false"><button type="button" class="key-toggle" id="aiKeyToggle" onclick="toggleAIKeyVisibility()" aria-label="显示 API Key"><svg class="ic ic-20" aria-hidden="true"><use href="#i-eye"/></svg></button></div></label>
+</section>
+<section class="ai-config-section" aria-label="模型与参数">
+<h3>模型与参数</h3>
+<label class="ai-field">模型 ID
+<div class="ai-model-row"><input id="aiModel" class="input-field" type="text" list="aiModelOptions" placeholder="输入模型 ID，如 deepseek-chat" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="fetchModelsBtn" class="act-btn" onclick="fetchModels()">获取模型</button></div>
+<datalist id="aiModelOptions"></datalist></label>
+<div class="input-hint" id="aiModelHint">可直接输入任意模型 ID；获取列表只用于辅助选择，部分服务不支持 <code>/models</code> 也不影响手动配置。</div>
+<label class="ai-field">Temperature <span class="ai-label-tip">高级</span>
+<select id="aiTemperature">
+<option value="default">默认（0.1，输出更稳定）</option>
+<option value="none">不发送该参数（兼容性优先）</option>
+<option value="0">0</option>
+<option value="0.3">0.3</option>
+<option value="0.7">0.7</option>
+<option value="1">1.0</option>
+</select></label>
+</section>
+<div class="ai-actions ai-settings-actions"><button type="button" class="act-btn config-save" onclick="saveAISettings()">保存配置</button><button type="button" class="act-btn" onclick="closeAISettings()">取消</button></div>
+<div class="ai-config-note">实际可用模型和参数以服务商接口为准。网页版受 CORS 限制时，请使用 Windows 或 Android 客户端。</div>
 </div>
 </div>
 </div>
@@ -1401,23 +1456,27 @@ window.addEventListener('load', setupAndroidAIBridge);
 // 若浏览器 CORS 拦截或网络失败，调用方会回退本地解析；脱敏逻辑不受影响（发送前已 maskPII）。
 function webAIParse(prompt, s, onResult) {
   var prov = (typeof AI_DEFAULTS !== 'undefined' && AI_DEFAULTS.providers && AI_DEFAULTS.providers[s.provider || 'deepseek']) || {};
-  var baseURL = (s.baseURL && s.baseURL.trim()) || prov.baseURL || 'https://api.deepseek.com/v1';
+  var rawBaseURL = (s.baseURL && s.baseURL.trim()) || prov.baseURL || 'https://api.deepseek.com/v1';
+  var baseURL = typeof normalizeBaseURL === 'function' ? normalizeBaseURL(rawBaseURL) : rawBaseURL.replace(/\/+$/, '');
   var model = s.model || prov.model || 'deepseek-chat';
-  var url = baseURL.replace(/\/+$/, '') + '/chat/completions';
+  var url = baseURL + '/chat/completions';
   var sysPrompt = (typeof AI_DEFAULTS !== 'undefined' && AI_DEFAULTS.systemPrompt) || '你是美年大健康个检预约助手，只输出结构化JSON，不输出解释。';
-  var temp = (typeof AI_DEFAULTS !== 'undefined' && typeof AI_DEFAULTS.temperature === 'number') ? AI_DEFAULTS.temperature : 0.1;
-  var body = JSON.stringify({
+  var temp = typeof s.temperature === 'number' ? s.temperature : ((typeof AI_DEFAULTS !== 'undefined' && typeof AI_DEFAULTS.temperature === 'number') ? AI_DEFAULTS.temperature : 0.1);
+  var requestBody = {
     model: model,
     messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }],
-    temperature: temp,
     stream: false
-  });
+  };
+  if (s.temperature !== null) requestBody.temperature = temp;
+  var body = JSON.stringify(requestBody);
+  var headers = { 'Content-Type': 'application/json' };
+  if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
   console.log('[AI] 网页直连模式: ' + url + ' model=' + model);
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
   fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.apiKey },
+    headers: headers,
     body: body,
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
@@ -1443,7 +1502,8 @@ function webAIParse(prompt, s, onResult) {
 function doAIParseOrFallback(raw, btn) {
   var s;
   try { s = JSON.parse(localStorage.getItem('miannian_ai_settings')) || {}; } catch(e) {}
-  if (!s || !s.apiKey) { console.log('[AI] 未配置 apiKey，使用本地解析'); doParse(raw, btn); return; }
+  var provider = s && s.provider ? s.provider : 'deepseek';
+  if (!s || s.enabled === false || (providerRequiresKey(provider) && !s.apiKey)) { console.log('[AI] 未启用或未完整配置，使用本地解析'); doParse(raw, btn); return; }
   var masked = maskPII(raw);
   console.log('[AI] 调用 AI 解析（已脱敏，敏感号不出机），model=' + (s.model||'(默认)'));
   btn.innerHTML = spinner('AI解析中…'); btn.disabled = true;

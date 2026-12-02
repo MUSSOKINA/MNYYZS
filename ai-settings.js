@@ -1,11 +1,10 @@
 // AI 大模型配置弹层逻辑（Android / Electron / PWA 共用）
-// 依赖：ai-defaults.js 必须在之前加载，提供 AI_DEFAULTS
+// 接口协议：OpenAI Chat Completions 兼容。模型 ID 始终允许手动输入。
 
 function defaultModelFor(p) {
   var cfg = AI_DEFAULTS && AI_DEFAULTS.providers && AI_DEFAULTS.providers[p];
   if (cfg && cfg.model) return cfg.model;
-  if (p === 'custom') return '';
-  return 'deepseek-chat';
+  return '';
 }
 
 function defaultBaseURLFor(p) {
@@ -13,70 +12,144 @@ function defaultBaseURLFor(p) {
   return cfg && cfg.baseURL ? cfg.baseURL : '';
 }
 
-// 预置模型建议（展示用，与 AI_DEFAULTS.providers[provider].model 保持默认一致）
+// 本地服务和自定义服务可以不使用 API Key；其他预设服务默认需要。
+function providerRequiresKey(p) {
+  return p !== 'ollama' && p !== 'custom';
+}
+
+function normalizeBaseURL(value) {
+  var url = String(value || '').trim();
+  url = url.replace(/\/+(?:chat\/completions|completions|models)\/?$/i, '');
+  return url.replace(/\/+$/, '');
+}
+
+// 预置模型只是输入建议，不构成可用性承诺；以服务商返回的列表和用户输入为准。
 var PRESET_MODELS = {
-  deepseek: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-v4-flash', 'deepseek-coder'],
+  deepseek: ['deepseek-chat', 'deepseek-reasoner'],
   qwen: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwen-long'],
+  moonshot: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k'],
+  zhipu: ['glm-4-flash', 'glm-4-air', 'glm-4-plus'],
+  siliconflow: ['deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1'],
+  doubao: [],
   hunyuan: ['hunyuan-turbo', 'hunyuan-pro', 'hunyuan-standard', 'hunyuan-lite'],
+  openai: ['gpt-4o-mini', 'gpt-4.1-mini'],
+  openrouter: [],
+  ollama: [],
   custom: []
 };
 
 function defaultModelList(provider) {
-  return PRESET_MODELS[provider] || PRESET_MODELS.deepseek;
+  return PRESET_MODELS[provider] || [];
 }
 
-function renderModelSelect(models, provider) {
-  var sel = document.getElementById('aiModel');
-  if (!sel) return;
-  var current = sel.value;
-  sel.innerHTML = '<option value="">选择模型...</option>';
+function updateAIKeyRequirement(provider) {
+  var el = document.getElementById('aiKeyRequirement');
+  if (el) el.textContent = providerRequiresKey(provider) ? '必填' : '可选（无鉴权服务）';
+}
+
+function updateAIStatus(s) {
+  var el = document.getElementById('aiConfigStatus');
+  if (!el) return;
+  var enabled = !s || s.enabled !== false;
+  var configured = !!(s && s.baseURL && s.model && (s.apiKey || !providerRequiresKey(s.provider || 'deepseek')));
+  el.textContent = !enabled ? '已停用' : (configured ? '已配置' : '未配置');
+  el.classList.toggle('is-on', enabled && configured);
+  el.classList.toggle('is-off', !enabled);
+}
+
+function onAIEnabledChange() {
+  var enabled = document.getElementById('aiEnabled');
+  var status = document.getElementById('aiConfigStatus');
+  if (!enabled || !status) return;
+  status.textContent = enabled.checked ? '启用（未保存）' : '停用（未保存）';
+  status.classList.remove('is-on');
+  status.classList.toggle('is-off', !enabled.checked);
+}
+
+// 将预设和线上 /models 结果写入 datalist，输入框本身始终可自由编辑。
+function renderModelSelect(models, provider, selectedModel) {
+  var input = document.getElementById('aiModel');
+  var list = document.getElementById('aiModelOptions');
+  if (!input || !list) return;
+  var current = typeof selectedModel === 'string' ? selectedModel : input.value.trim();
+  if (!current) current = defaultModelFor(provider);
   var seen = {};
-  defaultModelList(provider).forEach(function (id) {
+  var ids = [];
+  defaultModelList(provider).concat((models || []).slice().sort()).forEach(function (id) {
+    id = String(id || '').trim();
+    if (!id || seen[id]) return;
     seen[id] = true;
-    var o = document.createElement('option');
-    o.value = id; o.textContent = id;
-    sel.appendChild(o);
+    ids.push(id);
   });
-  if (models && models.length) {
-    models.forEach(function (id) {
-      if (!id || seen[id]) return;
-      seen[id] = true;
-      var o = document.createElement('option');
-      o.value = id; o.textContent = id;
-      sel.appendChild(o);
-    });
-  }
-  // 尽量保留用户当前的选择或自定义输入
-  var custom = document.getElementById('aiModelCustom');
-  var customVal = custom ? custom.value.trim() : '';
-  if (current && defaultModelList(provider).indexOf(current) >= 0) { sel.value = current; }
-  else if (customVal) {
-    var opt = document.createElement('option');
-    opt.value = customVal; opt.textContent = customVal;
-    sel.appendChild(opt);
-    sel.value = customVal;
-  }
+  list.innerHTML = '';
+  ids.forEach(function (id) {
+    var option = document.createElement('option');
+    option.value = id;
+    list.appendChild(option);
+  });
+  input.value = current;
+}
+
+function readAIForm() {
+  var providerEl = document.getElementById('aiProvider');
+  var keyEl = document.getElementById('aiKey');
+  var modelEl = document.getElementById('aiModel');
+  var baseEl = document.getElementById('aiBaseURL');
+  var enabledEl = document.getElementById('aiEnabled');
+  var tempEl = document.getElementById('aiTemperature');
+  var provider = providerEl ? providerEl.value : 'deepseek';
+  var tempValue = tempEl ? tempEl.value : 'default';
+  return {
+    enabled: enabledEl ? enabledEl.checked : true,
+    provider: provider,
+    apiKey: keyEl ? keyEl.value.trim() : '',
+    baseURL: normalizeBaseURL(baseEl ? baseEl.value : '') || defaultBaseURLFor(provider),
+    model: modelEl ? modelEl.value.trim() : '',
+    temperature: tempValue === 'none' ? null : (tempValue === 'default' ? AI_DEFAULTS.temperature : Number(tempValue))
+  };
+}
+
+function validateAIForm(s, forModels) {
+  if (providerRequiresKey(s.provider) && !s.apiKey) { showToast('请先填写 API Key'); return false; }
+  if (!s.baseURL) { showToast('请填写 Base URL'); return false; }
+  try {
+    var url = new URL(s.baseURL);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('protocol');
+  } catch (e) { showToast('Base URL 需为有效的 http/https 地址'); return false; }
+  if (!forModels && !s.model) { showToast('请输入模型 ID，或先获取模型列表'); return false; }
+  if (!forModels && s.temperature !== null && (!Number.isFinite(s.temperature) || s.temperature < 0 || s.temperature > 2)) { showToast('Temperature 应为 0 到 2 之间的数字'); return false; }
+  return true;
 }
 
 function showAISettings() {
   var s; try { s = JSON.parse(localStorage.getItem('miannian_ai_settings')) || {}; } catch (e) { s = {}; }
+  var provider = s.provider || 'deepseek';
   var prov = document.getElementById('aiProvider');
   var key = document.getElementById('aiKey');
+  var keyToggle = document.getElementById('aiKeyToggle');
   var model = document.getElementById('aiModel');
   var base = document.getElementById('aiBaseURL');
-  var savedModel = s.model || defaultModelFor(s.provider || 'deepseek');
-  var modelList = defaultModelList(s.provider || 'deepseek');
-  if (prov) prov.value = s.provider || 'deepseek';
-  if (key) key.value = s.apiKey || '';
-  if (model) {
-    if (modelList.indexOf(savedModel) >= 0) { model.value = savedModel; }
-    else { model.value = ''; }
+  var enabled = document.getElementById('aiEnabled');
+  var temp = document.getElementById('aiTemperature');
+  if (prov) prov.value = provider;
+  if (key) { key.value = s.apiKey || ''; key.type = 'password'; }
+  if (keyToggle) { keyToggle.setAttribute('aria-label', '显示 API Key'); keyToggle.innerHTML = '<svg class="ic ic-20" aria-hidden="true"><use href="#i-eye"/></svg>'; }
+  if (enabled) enabled.checked = s.enabled !== false;
+  if (base) base.value = normalizeBaseURL(s.baseURL || defaultBaseURLFor(provider));
+  var savedModel = s.model || defaultModelFor(provider);
+  renderModelSelect([], provider, savedModel);
+  if (temp) {
+    var tempValue = s.temperature === null ? 'none' : (typeof s.temperature === 'number' && s.temperature !== AI_DEFAULTS.temperature ? String(s.temperature) : 'default');
+    var exists = Array.prototype.some.call(temp.options, function (o) { return o.value === tempValue; });
+    if (!exists && tempValue !== 'default') temp.add(new Option(tempValue, tempValue));
+    temp.value = tempValue;
   }
-  var custom = document.getElementById('aiModelCustom');
-  if (custom) { custom.value = (modelList.indexOf(savedModel) >= 0) ? '' : savedModel; }
-  if (base) base.value = s.baseURL || '';
-  renderModelSelect([], s.provider || 'deepseek');
-  openSheet(document.getElementById('aiSettingsOverlay'));
+  updateAIKeyRequirement(provider);
+  updateAIStatus({ enabled: enabled ? enabled.checked : true, provider: provider, apiKey: s.apiKey || '', baseURL: base ? base.value : '', model: savedModel });
+var overlay = document.getElementById('aiSettingsOverlay');
+  openSheet(overlay);
+  var panel = overlay ? overlay.querySelector('.modal-content') : null;
+  if (panel) panel.scrollTop = 0;
 }
 
 function toggleAIKeyVisibility() {
@@ -100,23 +173,17 @@ function setFetchBtnBusy(busy) {
 }
 
 function fetchModels() {
-  var keyEl = document.getElementById('aiKey');
-  var baseEl = document.getElementById('aiBaseURL');
-  var provEl = document.getElementById('aiProvider');
-  var apiKey = keyEl ? keyEl.value.trim() : '';
-  var baseURL = baseEl ? baseEl.value.trim() : '';
-  var provider = provEl ? provEl.value : 'deepseek';
-  if (!apiKey) { showToast('请先填写 API Key'); return; }
-  if (!baseURL) {
-    baseURL = defaultBaseURLFor(provider);
-  }
-  var settings = { provider: provider, apiKey: apiKey, baseURL: baseURL, model: '' };
+  var settings = readAIForm();
+  if (!validateAIForm(settings, true)) return;
+  var provider = settings.provider;
+  var baseURL = settings.baseURL;
+  var apiKey = settings.apiKey;
   setFetchBtnBusy(true);
   function onDone(models, err) {
     setFetchBtnBusy(false);
     if (err) { showToast(err, 4000); return; }
-    renderModelSelect(models, provider);
-    showToast('已获取 ' + models.length + ' 个模型');
+    renderModelSelect(models, provider, settings.model || defaultModelFor(provider));
+    showToast(models.length ? '连接成功，已获取 ' + models.length + ' 个模型' : '连接成功；服务未返回模型，可手动输入模型 ID', 3500);
   }
   // Android 原生桥（避免 WebView CORS）
   if (typeof window.AndroidAIParse !== 'undefined' && window.AndroidAIParse && typeof window.AndroidAIParse.fetchModels === 'function') {
@@ -130,64 +197,52 @@ function fetchModels() {
   }
   // Electron 原生桥
   if (window.mn && typeof window.mn.fetchModels === 'function') {
-    window.mn.fetchModels(settings).then(function (models) {
-      onDone(models, null);
-    }).catch(function (e) {
-      onDone([], e.message || '获取模型失败');
-    });
+    window.mn.fetchModels(settings).then(function (models) { onDone(models, null); }).catch(function (e) { onDone([], e.message || '获取模型失败'); });
     return;
   }
-  // 浏览器兜底：直接 XHR（可能被 CORS 拦截）
+  // 浏览器兜底：直接请求 /models（可能被 CORS 拦截）
   var xhr = new XMLHttpRequest();
-  xhr.open('GET', baseURL.replace(/\/+$/, '') + '/models', true);
-  xhr.setRequestHeader('Authorization', 'Bearer ' + apiKey);
+  xhr.open('GET', baseURL + '/models', true);
+  if (apiKey) xhr.setRequestHeader('Authorization', 'Bearer ' + apiKey);
   xhr.timeout = 15000;
   xhr.onreadystatechange = function () {
-    if (xhr.readyState === 4) {
-      setFetchBtnBusy(false);
-      if (xhr.status === 200) {
-        try {
-          var r = JSON.parse(xhr.responseText);
-          var models = (r.data || []).map(function (m) { return m.id; }).filter(Boolean);
-          onDone(models, null);
-        } catch (e) { onDone([], '解析模型列表失败'); }
-      } else {
-        var msg = '获取失败: HTTP ' + xhr.status;
-        if (xhr.status === 401) msg = 'API Key 无效 (401)';
-        else if (xhr.status === 404) msg = 'API 不支持 /models 接口 (404)';
-        else if (xhr.status === 0) msg = '网络错误或 CORS 被拦截，请在原生 App 中使用';
-        onDone([], msg);
-      }
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200) {
+      try {
+        var r = JSON.parse(xhr.responseText);
+        var models = (r.data || []).map(function (m) { return m.id; }).filter(Boolean);
+        onDone(models, null);
+      } catch (e) { onDone([], '模型列表返回格式不是 OpenAI 兼容格式'); }
+      return;
     }
+    var msg = '获取失败: HTTP ' + xhr.status;
+    if (xhr.status === 401 || xhr.status === 403) msg = 'API Key 无效或没有访问权限 (' + xhr.status + ')';
+    else if (xhr.status === 404) msg = '该服务不支持 /models，请手动输入模型 ID 后保存';
+    else if (xhr.status === 0) msg = '网络错误或 CORS 被拦截，可在客户端中使用，或直接手动输入模型 ID';
+    onDone([], msg);
   };
-  xhr.onerror = function () { setFetchBtnBusy(false); onDone([], '网络请求失败（可能 CORS 被拦截）'); };
-  xhr.ontimeout = function () { setFetchBtnBusy(false); onDone([], '请求超时'); };
+  xhr.onerror = function () { onDone([], '网络请求失败（可能 CORS 被拦截），仍可手动输入模型 ID'); };
+  xhr.ontimeout = function () { onDone([], '请求超时，可检查地址或手动输入模型 ID'); };
   xhr.send();
 }
 
 function onAiProviderChange() {
   var prov = document.getElementById('aiProvider');
-  var model = document.getElementById('aiModel');
   var base = document.getElementById('aiBaseURL');
   if (!prov) return;
-  if (model) model.value = defaultModelFor(prov.value);
-  var custom = document.getElementById('aiModelCustom');
-  if (custom) custom.value = '';
-  if (base) base.value = defaultBaseURLFor(prov.value);
-  renderModelSelect([], prov.value);
+  var provider = prov.value;
+  if (base) base.value = defaultBaseURLFor(provider);
+  renderModelSelect([], provider, defaultModelFor(provider));
+  updateAIKeyRequirement(provider);
+  var status = document.getElementById('aiConfigStatus');
+  if (status) { status.textContent = '预设已切换（未保存）'; status.classList.remove('is-on', 'is-off'); }
 }
 
 function saveAISettings() {
-  var prov = document.getElementById('aiProvider');
-  var key = document.getElementById('aiKey');
-  var model = document.getElementById('aiModel');
-  var base = document.getElementById('aiBaseURL');
-  if (!key || !key.value.trim()) { showToast('请先填写 API Key'); return; }
-  var p = prov ? prov.value : 'deepseek';
-  var custom = document.getElementById('aiModelCustom');
-  var modelValue = (model && model.value.trim()) || (custom && custom.value.trim()) || defaultModelFor(p);
-  var s = { provider: p, apiKey: key.value.trim(), model: modelValue, baseURL: (base && base.value.trim()) || '' };
-  localStorage.setItem('miannian_ai_settings', JSON.stringify(s));
+  var settings = readAIForm();
+  if (!validateAIForm(settings, false)) return;
+  localStorage.setItem('miannian_ai_settings', JSON.stringify(settings));
+  updateAIStatus(settings);
   closeAISettings();
-  showToast('AI 配置已保存（敏感信息本地脱敏后送出）');
+  showToast(settings.enabled ? 'AI 配置已保存并启用（敏感信息脱敏后送出）' : '配置已保存，AI 解析保持停用');
 }
