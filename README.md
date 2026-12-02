@@ -1,5 +1,14 @@
 # MN预约助手 · 网页版 + 套餐方案库
 
+## V3.0 安装包下载
+
+- [Windows x64 安装包（未签名）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/MN-yuyuezhushou-v3.0.0.exe)
+- [Android APK（Debug 签名测试包）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/MN-yuyuezhushou-v3.0.0-debug.apk)
+- [SHA256 校验文件](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/SHA256SUMS.txt)
+- [查看 V3.0 Release 全部说明](https://github.com/MUSSOKINA/MNYYZS/releases/tag/v3.0.0)
+
+> Windows 与 Android 安装包均使用与网页版一致的 V3.0 功能源码。Android 当前发布的是 Debug 签名测试包。
+
 ## 网页版（PWA）
 
 直接访问 **https://mussokina.github.io/MNYYZS/** 即可使用，手机/电脑浏览器均可，支持"添加到主屏幕"离线使用。
