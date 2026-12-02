@@ -112,6 +112,12 @@ h1,h2,h3{font-weight:600;line-height:var(--lh-tight)}
 .step-done{background:var(--primary);border:1.5px solid var(--primary);color:var(--card)}
 /* ============ badges ============ */
 .count-badge{margin-left:auto;background:var(--primary-subtle);color:var(--primary);border-radius:var(--r-pill);padding:2px var(--s-3);font-size:var(--t-xs);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.parse-source{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:2px 8px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;line-height:18px;white-space:nowrap}
+.parse-source+.count-badge{margin-left:0}
+.parse-source.is-local{background:var(--surface-2);color:var(--muted)}
+.parse-source.is-ai{background:var(--success-subtle);color:var(--success)}
+.parse-source.is-fallback{background:var(--warn-subtle);color:var(--warn)}
+@media(max-width:480px){#resultCard .card-header{flex-wrap:wrap;row-gap:var(--s-2)}#resultCard .parse-source{font-size:11px}}
 .badge-warn{display:inline-flex;align-items:center;gap:var(--s-2);background:var(--card);color:var(--warn);border:1px solid var(--warn);border-radius:var(--r-pill);padding:1px var(--s-3);font-size:var(--t-xs);font-weight:600;flex:none}
 /* ============ form ============ */
 textarea,.input-field{width:100%;padding:10px var(--s-4);border:1.5px solid var(--border-input);border-radius:var(--r-sm);font-size:var(--t-md);font-family:var(--font);line-height:var(--lh-snug);outline:none;background:var(--card);color:var(--text);transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
@@ -370,7 +376,7 @@ textarea,.input-field{border-radius:var(--r-md)}
 </section>
 <!-- 自动识别面板已移除：销售/套餐金额/订单号改为静默提取 -->
 <section class="card" id="resultCard" style="display:none">
-<div class="card-header"><span class="step step-idle" id="step2">2</span><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg><span class="card-title">生成结果</span><span class="count-badge" id="resultCount">0条</span></div>
+<div class="card-header"><span class="step step-idle" id="step2">2</span><svg class="ic ic-20" aria-hidden="true"><use href="#i-list"/></svg><span class="card-title">生成结果</span><span class="parse-source is-local" id="parseSource" title="本次结果由内置规则在本地生成">本地解析</span><span class="count-badge" id="resultCount">0条</span></div>
 <div class="card-body">
 <div class="result-summary" id="resultSummary" hidden></div>
 <div id="resultList"></div>
@@ -675,6 +681,23 @@ textarea,.input-field{border-radius:var(--r-md)}
 <script src="package-data.js"></script>
 <script>
 var parsedResults=[];
+var lastParseInfo={source:'local',reason:'未配置 AI',model:''};
+function setParseSource(source,reason,model){lastParseInfo={source:source,reason:reason||'',model:model||''}}
+function renderParseSourceBadge(){
+ var el=refs.parseSource;if(!el)return;
+ var info=lastParseInfo;
+ el.className='parse-source is-'+info.source;
+ if(info.source==='ai'){
+  el.innerHTML=icon('zap',16)+'<span>AI 大模型解析</span>';
+  el.title='本次结果由 AI 大模型生成'+(info.model?'：'+info.model:'');
+ }else if(info.source==='fallback'){
+  el.innerHTML=icon('alert',16)+'<span>本地解析（AI 回退）</span>';
+  el.title='本次先尝试 AI'+(info.model?'（'+info.model+'）':'')+'，随后回退到本地规则'+(info.reason?'：'+info.reason:'');
+ }else{
+  el.innerHTML=icon('list',16)+'<span>本地解析</span>';
+  el.title=info.reason||'本次结果由内置规则在本地生成';
+ }
+}
 var refs={};
 var BTN_PARSE='<svg class="ic ic-20" aria-hidden="true"><use href="#i-zap"/></svg><span>解析并生成</span>';
 var BTN_EXPORT='<svg class="ic ic-20" aria-hidden="true"><use href="#i-down"/></svg><span>导出XLSX</span>';
@@ -1520,7 +1543,16 @@ function doAIParseOrFallback(raw, btn) {
   var s;
   try { s = JSON.parse(localStorage.getItem('miannian_ai_settings')) || {}; } catch(e) {}
   var provider = s && s.provider ? s.provider : 'deepseek';
-  if (!s || s.enabled === false || (providerRequiresKey(provider) && !s.apiKey)) { console.log('[AI] 未启用或未完整配置，使用本地解析'); doParse(raw, btn); return; }
+  var hasConfig = s && Object.keys(s).length > 0;
+  var providerDefaults = hasConfig && typeof AI_DEFAULTS !== 'undefined' && AI_DEFAULTS.providers ? (AI_DEFAULTS.providers[provider] || {}) : {};
+  var configComplete = hasConfig && (s.baseURL || providerDefaults.baseURL) && (s.model || providerDefaults.model) && (s.apiKey || !providerRequiresKey(provider));
+  var activeModel = hasConfig ? (s.model || providerDefaults.model || '') : '';
+  if (!hasConfig || s.enabled === false || !configComplete) {
+   var localReason = !hasConfig ? '未配置 AI' : (s.enabled === false ? 'AI 已停用' : 'AI 配置不完整');
+   console.log('[AI] ' + localReason + '，使用本地解析');
+   setParseSource('local', localReason, activeModel);
+   doParse(raw, btn); return;
+  }
   var masked = maskPII(raw);
   console.log('[AI] 调用 AI 解析（已脱敏，敏感号不出机），model=' + (s.model||'(默认)'));
   btn.innerHTML = spinner('AI解析中…'); btn.disabled = true;
@@ -1547,6 +1579,7 @@ function doAIParseOrFallback(raw, btn) {
       console.error('[AI] 请求失败:', err.message);
       btn.innerHTML = BTN_PARSE; btn.disabled = false;
       showToast('AI解析失败：' + err.message + '，回退本地解析', 4000);
+      setParseSource('fallback', err.message, activeModel);
       doParse(raw, btn); return;
     }
     console.log('[AI] 返回内容:', text);
@@ -1576,10 +1609,10 @@ function doAIParseOrFallback(raw, btn) {
         var price = String(item.price || '').trim();
         persons.push({ name: String(item.name || '未知').trim(), idCard: idCard, phone: phone, order: order, married: married, isMale: isMale, gender: isMale ? '男' : '女', age: age, sales: sales, price: price });
       }
-      if (persons.length > 0) { buildResults(persons, btn); return; }
+      if (persons.length > 0) { setParseSource('ai', '', activeModel); buildResults(persons, btn); return; }
       console.warn('[AI] 解析后未得到有效人员');
     } catch(e) { console.error('[AI] JSON 解析失败:', e.message, '原文:', text); }
-    showToast('AI返回格式异常，回退本地解析', 3000); doParse(raw, btn);
+    showToast('AI返回格式异常，回退本地解析', 3000); setParseSource('fallback', 'AI 返回格式异常', activeModel); doParse(raw, btn);
   };
   if (useBridge) { window.mn.aiParse(aiPrompt, s, onResult); }
   else if (useHost) { window.aiAssistant(aiPrompt, onResult); }
@@ -1660,6 +1693,7 @@ function fmtId(v){
  return '<span class="idg">'+escapeHtml(s.slice(0,6))+'</span><span class="idg">'+escapeHtml(s.slice(6,14))+'</span><span class="idg">'+escapeHtml(s.slice(14))+'</span>';
 }
 function renderResults(){
+ renderParseSourceBadge();
  var list=refs.resultList;
  var summary=refs.resultSummary;
  var empty=refs.resultEmpty;
@@ -1667,6 +1701,7 @@ function renderResults(){
  var n=parsedResults.length;
  list.innerHTML='';
  refs.resultCount.textContent=n+'条';
+ if(refs.parseSource)refs.parseSource.hidden=n===0;
  refs.personCount.textContent=n+'人';
  if(n===0){summary.hidden=true;actions.hidden=true;empty.hidden=false;updateSteps();return}
  empty.hidden=true;actions.hidden=false;summary.hidden=false;
@@ -1877,6 +1912,7 @@ document.addEventListener('DOMContentLoaded',function(){
   resultEmpty: document.querySelector('#resultEmpty'),
   resultActions: document.querySelector('#resultActions'),
   resultCount: document.querySelector('#resultCount'),
+  parseSource: document.querySelector('#parseSource'),
   personCount: document.querySelector('#personCount'),
   inputCard: document.querySelector('#inputCard'),
   toast: document.querySelector('#toast'),
