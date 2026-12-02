@@ -693,6 +693,8 @@ textarea,.input-field{border-radius:var(--r-md)}
 <script>
 var parsedResults=[];
 var lastParseInfo={source:'local',reason:'未配置 AI',model:''};
+var parseStartedAt=0,lastParseDurationMs=0;
+function formatParseDuration(ms){return (Math.max(0,ms)/1000).toFixed(2)+'秒'}
 function setParseSource(source,reason,model){lastParseInfo={source:source,reason:reason||'',model:model||''}}
 function renderParseSourceBadge(){
  var el=refs.parseSource;if(!el)return;
@@ -1429,6 +1431,7 @@ function parseData(){
  var raw=refs.rawInput.value.trim();
  var btn=refs.parseBtn;
  if(!raw){showToast('请先粘贴体检人员信息');refs.rawInput.focus();return}
+ parseStartedAt=Date.now();
  btn.innerHTML=spinner('解析中…');btn.disabled=true;
  setTimeout(function(){ doAIParseOrFallback(raw, btn); },100)
 }
@@ -1646,6 +1649,7 @@ function extractJson(text){
 function doParse(raw, btn) { buildResults(smartParse(raw), btn); }
 
 function buildResults(persons, btn) {
+  lastParseDurationMs=parseStartedAt?Math.max(0,Date.now()-parseStartedAt):0;
   var raw = refs.rawInput.value.trim();
   var auto = extractContext(raw);
   var gPrice = auto.price || '';
@@ -1666,7 +1670,7 @@ function buildResults(persons, btn) {
   btn.innerHTML = BTN_PARSE; btn.disabled = false;
   showCard(refs.resultCard);
   setTimeout(function() { scrollTo(refs.resultCard, 'start') }, 100);
-  showToast('成功生成 ' + parsedResults.length + ' 条记录');
+  showToast('成功生成 ' + parsedResults.length + ' 条记录，耗时 ' + formatParseDuration(lastParseDurationMs));
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // 自动识别改为静默提取（见 extractContext），无独立面板、无手动"改"
@@ -1711,7 +1715,8 @@ function renderResults(){
  var actions=refs.resultActions;
  var n=parsedResults.length;
  list.innerHTML='';
- refs.resultCount.textContent=n+'条';
+ refs.resultCount.textContent=n+'条'+(n>0&&parseStartedAt?' · '+formatParseDuration(lastParseDurationMs):'');
+ refs.resultCount.title=parseStartedAt?'本次解析总耗时 '+formatParseDuration(lastParseDurationMs)+'（包含 AI 请求等待时间）':'';
  if(refs.parseSource)refs.parseSource.hidden=n===0;
  refs.personCount.textContent=n+'人';
  if(n===0){summary.hidden=true;actions.hidden=true;empty.hidden=false;updateSteps();return}
