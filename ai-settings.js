@@ -139,6 +139,13 @@ function closeAIModelDropdown() {
   if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
 }
 
+function toggleAIModelDropdown() {
+  var input = document.getElementById('aiModel');
+  if (aiModelState.open) { closeAIModelDropdown(); return; }
+  if (input) { input.focus(); input.select(); }
+  openAIModelDropdown('');
+}
+
 function selectAIModel(id) {
   var input = document.getElementById('aiModel');
   if (input) input.value = id;
@@ -212,13 +219,7 @@ function setupAIModelPicker() {
       if (aiModelState.open) { e.preventDefault(); closeAIModelDropdown(); }
     } else if (e.key === 'Tab') { closeAIModelDropdown(); }
   });
-  toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
-  toggle.addEventListener('click', function () {
-    if (aiModelState.open) { closeAIModelDropdown(); return; }
-    input.focus();
-    input.select();
-    openAIModelDropdown('');
-  });
+
   document.addEventListener('mousedown', function (e) { if (!picker.contains(e.target)) closeAIModelDropdown(); });
 }
 
