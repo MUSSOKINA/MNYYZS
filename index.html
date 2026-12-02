@@ -791,7 +791,7 @@ function smartParse(raw){
   }
   // 方式2b：姓名紧贴身份证后（如 622424...窦建军）
   if(!name){
-   var afterSeg=raw.substring(ids[i].end,nextStart);
+   var afterSeg=raw.substring(ids[i].end,nextStart).split(/\r?\n/)[0];
    var afterMatch=afterSeg.match(/^[\uff1a:\s]*([\u4e00-\u9fa5]{2,4})/);
    if(afterMatch&&isValidName(afterMatch[1]))name=afterMatch[1];
   }
@@ -879,14 +879,24 @@ function expandPackageMappings(arr){
  for(var i=0;i<arr.length;i++){
   var m=arr[i];
   if(!m||typeof m!=='object'){out.push(m);continue}
-  var universal=m.gender==='all'&&m.married==='all';
-  var femaleUniversal=m.gender==='女'&&m.married==='all';
-  if(!universal&&!femaleUniversal){out.push(m);continue}
   var name=String(m.name||'').trim();
   var base=name.replace(/-(?:女未婚|女已婚|男|女)$/,'')||name;
-  if(universal)out.push({price:m.price,gender:'男',married:'all',name:base+'-男'});
-  out.push({price:m.price,gender:'女',married:'未婚',name:base+'-女未婚'});
-  out.push({price:m.price,gender:'女',married:'已婚',name:base+'-女已婚'});
+  var universal=m.gender==='all'&&m.married==='all';
+  var femaleUniversal=m.gender==='女'&&m.married==='all';
+  if(universal){
+   out.push({price:m.price,gender:'男',married:'all',name:base+'-男'});
+   out.push({price:m.price,gender:'女',married:'未婚',name:base+'-女未婚'});
+   out.push({price:m.price,gender:'女',married:'已婚',name:base+'-女已婚'});
+   continue;
+  }
+  if(femaleUniversal){
+   out.push({price:m.price,gender:'女',married:'未婚',name:base+'-女未婚'});
+   out.push({price:m.price,gender:'女',married:'已婚',name:base+'-女已婚'});
+   continue;
+  }
+  var suffix=m.gender==='男'?'-男':(m.gender==='女'?(m.married==='已婚'?'-女已婚':'-女未婚'):'');
+  if(suffix&&base+suffix!==name)m=Object.assign({},m,{name:base+suffix});
+  out.push(m);
  }
  return out;
 }
