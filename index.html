@@ -895,18 +895,25 @@ function smartParse(raw){
   for(var oj=0;oj<ords.length;oj++){if(pStart>=ords[oj].start&&pEnd<=ords[oj].end){inOrder=true;break}}
   if(!inOrder)phones.push({num:pm[0].replace(/[-\s]/g,''),start:pStart,end:pEnd})
  }
- // 每个电话归“它前面最近的那张身份证”所有（电话写在谁后面就是谁的，避免串到上一个人）
- var phoneOwner={};
- for(var pi=0;pi<phones.length;pi++){
-  var owner=-1;
-  for(var oi=0;oi<ids.length;oi++){ if(ids[oi].end<=phones[pi].start) owner=oi; else break; }
-  if(owner<0) owner=0;
-  phoneOwner[owner]=phones[pi].num;
+ // 电话和婚否按距离最近的身份证归属，兼容写在身份证前或后的多人格式
+ function ownerForPosition(start,end){
+  var best=0,bestDist=Infinity;
+  for(var oi=0;oi<ids.length;oi++){
+   var dist=start<ids[oi].start?ids[oi].start-end:(start>=ids[oi].end?start-ids[oi].end:0);
+   if(dist<bestDist||(dist===bestDist&&oi>best)){best=oi;bestDist=dist}
+  }
+  return best;
  }
- // 找所有已婚/未婚及位置
+ function personSegmentStart(index){return index===0?0:Math.floor((ids[index-1].end+ids[index].start)/2)}
+ function personSegmentEnd(index){return index===ids.length-1?raw.length:Math.floor((ids[index].end+ids[index+1].start)/2)}
+ var phoneOwner={};
+ for(var pi=0;pi<phones.length;pi++)phoneOwner[ownerForPosition(phones[pi].start,phones[pi].end)]=phones[pi].num;
+ // 找所有已婚/未婚及位置，并同样按最近身份证归属
  var marriedG=/(已婚|未婚)/g;
  var marriedList=[];var mm;
  while((mm=marriedG.exec(raw))!==null){marriedList.push({status:mm[1],start:mm.index,end:mm.index+mm[0].length})}
+ var marriedOwner={};
+ for(var mi0=0;mi0<marriedList.length;mi0++)marriedOwner[ownerForPosition(marriedList[mi0].start,marriedList[mi0].end)]=marriedList[mi0].status;
  // 全局电话：文本出现“电话都是/均为/统一/全部/都 + 号码”视为所有人共用（如“电话都是15002558431”）
  var globalPhone='';
  var gpRe=/电话[^0-9\n]{0,10}?(?:都是|均为|统一|全部|都)[^0-9\n]{0,6}?(1[3-9]\d[-\s]?\d{4}[-\s]?\d{4})/;
@@ -922,7 +929,7 @@ function smartParse(raw){
  for(var i=0;i<ids.length;i++){
   var idNum=ids[i].id;
   var gDigit=parseInt(idNum.charAt(16));var isMale=gDigit%2===1;
-  var birthYear=parseInt(idNum.substring(6,10));var age=2026-birthYear;
+  var birthYear=parseInt(idNum.substring(6,10));var age=new Date().getFullYear()-birthYear;
   var nextStart=(i<ids.length-1)?ids[i+1].start:raw.length;
   var name='';
   // 每个人只看自己那段（上一张身份证结束 → 当前身份证开始），避免跨人误取上一个“姓名”
@@ -968,29 +975,22 @@ function smartParse(raw){
     }
    }
   }
+  // 逐人提取金额、销售、订单；若该人没有独立值，buildResults 再回退到全局值
+  var local=extractContext(raw.substring(personSegmentStart(i),personSegmentEnd(i)));
+  if(!local.price||local.sales===name)local.sales='';
   // 电话：取本张身份证“拥有”的电话；没有则套用全局共用电话
   var phone=phoneOwner[i]||'';
   if(!phone&&globalPhone)phone=globalPhone;
-  // 找婚姻状态：在身份证之后到下一个身份证之前
-  var married=null;
-  for(var mi=0;mi<marriedList.length;mi++){
-   if(marriedList[mi].start>=ids[i].end&&marriedList[mi].start<nextStart){married=marriedList[mi].status;break}
-  }
-  // 如果身份证后面没有，找身份证前面最近的
-  if(!married){
-   for(var mi2=marriedList.length-1;mi2>=0;mi2--){
-    if(marriedList[mi2].end<=ids[i].start){married=marriedList[mi2].status;break}
-   }
-  }
-  // 回退到年龄规则
+  var married=marriedOwner[i]||'';
+  // 未明确写出时沿用年龄规则
   if(!married)married=age>=26?'已婚':'未婚';
-  result.push({name:name||'未知',idCard:idNum,phone:phone,married:married,isMale:isMale,age:age,index:i});
+  result.push({name:name||'未知',idCard:idNum,phone:phone,married:married,isMale:isMale,age:age,index:i,price:local.price||'',sales:local.sales||'',order:local.orderNo||'',customPackage:local.customPackage||''});
  }
  return result;
 }
 function matchPackage(price,isMale,married,custom,rawText){
  if(custom&&custom.trim())return custom.trim();
- var schemeHit=lookupActiveScheme(price,isMale,married);
+ var schemeHit=lookupActiveScheme(price,isMale,married,rawText);
  if(schemeHit)return schemeHit;
  // 999 双存：文本含「胶囊胃镜」字样时强制映射为年中大促新增的胶囊胃镜套餐（否则沿用旧 999 PRO款）
  if(price==='999'&&rawText&&rawText.indexOf('胶囊胃镜')>=0){if(isMale)return '2026年线上年中大促-999胶囊胃镜-男';return married==='已婚'?'2026年线上年中大促-999胶囊胃镜-女已婚':'2026年线上年中大促-999胶囊胃镜-女未婚';}
@@ -1098,20 +1098,32 @@ function applyActiveScheme(){
  var sorted=Object.keys(all).map(Number).sort(function(a,b){return b-a});
  PRICE_RE='('+sorted.join('|')+')';
 }
-function lookupActiveScheme(price,isMale,married){
+function packageKeywords(name){
+ var base=String(name||'').replace(/-(?:男|女未婚|女已婚)$/,'');
+ var part=base.split('-').pop().replace(/d{2,5}$/,'').replace(/(?:套餐|方案|款)$/,'');
+ var out=[];if(part.length>=2)out.push(part);
+ if(part.length>4)out.push(part.substring(0,4));
+ return out;
+}
+function lookupActiveScheme(price,isMale,married,rawText){
  if(!ACTIVE_SCHEME_MAP.length)return '';
  var gender=isMale?'男':'女';
  var m=married==='已婚'?'已婚':'未婚';
- var found='',bestScore=-1;
+ var found='',bestScore=-1,bestKeyword=-1;
  for(var i=0;i<ACTIVE_SCHEME_MAP.length;i++){
   var c=ACTIVE_SCHEME_MAP[i];
   if(String(c.price)!==String(price))continue;
   var gOk=c.gender==='all'||c.gender===gender;
   var mOk=c.married==='all'||c.married===m;
   if(!gOk||!mOk)continue;
-  // 精确度评分：性别/婚否越具体越优先（避免「不限」盖过定向条目），同分后录入者优先
+  // 先比较性别/婚否精确度；同价同人群时再用原文关键词消歧，无关键词则保持后录入优先
   var score=(c.gender!=='all'?1:0)+(c.married!=='all'?1:0);
-  if(score>=bestScore){bestScore=score;found=c.name}
+  var keywordScore=0;
+  if(rawText){
+   var haystack=String(rawText).toLowerCase(),keywords=packageKeywords(c.name);
+   for(var ki=0;ki<keywords.length;ki++){var kw=keywords[ki].toLowerCase();if(kw&&haystack.indexOf(kw)>=0)keywordScore=Math.max(keywordScore,kw.length)}
+  }
+  if(score>bestScore||(score===bestScore&&keywordScore>bestKeyword)||(score===bestScore&&keywordScore===bestKeyword)){bestScore=score;bestKeyword=keywordScore;found=c.name}
  }
  return found;
 }
@@ -1614,7 +1626,7 @@ function doAIParseOrFallback(raw, btn) {
         else if (!/^\d{17}[\dXx]$/i.test(idCard)) continue;
         var gDigit = parseInt(idCard.charAt(16));
         var birthYear = parseInt(idCard.substring(6, 10));
-        var age = 2026 - birthYear;
+        var age = new Date().getFullYear() - birthYear;
         var phone = unmaskText(String(item.phone || '').replace(/[-\s]/g, ''), masked.map);
         var order = unmaskText(String(item.order || '').replace(/[-\s]/g, ''), masked.map);
         var married = item.married;
@@ -1664,7 +1676,7 @@ function buildResults(persons, btn) {
     var price = p.price || gPrice;
     var sp = p.sales || gSales;
     var order = p.order || gOrder;
-    var pkgName = matchPackage(price, p.isMale, p.married, customPkg, raw);
+    var pkgName = matchPackage(price, p.isMale, p.married, p.customPackage||customPkg, raw);
     parsedResults.push({ name: p.name || '未知', gender: p.isMale ? '男' : '女', isMale: p.isMale, idCard: "'" + p.idCard, age: p.age, married: p.married, phone: p.phone, dept1: sp + price, dept2: order, packageName: pkgName });
   }
   renderResults();

@@ -79,7 +79,7 @@ function onAIEnabledChange() {
 
 var AI_MODEL_CACHE = {};
 try { AI_MODEL_CACHE = JSON.parse(localStorage.getItem('miannian_ai_model_cache')) || {}; } catch (e) { AI_MODEL_CACHE = {}; }
-var aiModelState = { models: [], filter: '', open: false, activeIndex: -1, initialized: false };
+var aiModelState = { models: [], filter: '', open: false, activeIndex: -1, initialized: false, cacheKey: '' };
 
 function filteredAIModels() {
   var filter = aiModelState.filter.trim().toLowerCase();
@@ -118,10 +118,23 @@ function renderModelList() {
   if (active) active.scrollIntoView({ block: 'nearest' });
 }
 
+function aiModelCacheKey(provider) {
+  var baseEl = document.getElementById('aiBaseURL');
+  return provider + '|' + normalizeBaseURL(baseEl ? baseEl.value : defaultBaseURLFor(provider));
+}
+function syncAIModelCache() {
+  var provEl = document.getElementById('aiProvider');
+  var provider = provEl ? provEl.value : 'deepseek';
+  var key = aiModelCacheKey(provider);
+  if (aiModelState.cacheKey === key) return;
+  var input = document.getElementById('aiModel');
+  renderModelSelect([], provider, input ? input.value : '');
+}
 function openAIModelDropdown(filter) {
   var dropdown = document.getElementById('aiModelDropdown');
   var input = document.getElementById('aiModel');
   if (!dropdown || !input) return;
+  syncAIModelCache();
   aiModelState.filter = typeof filter === 'string' ? filter : aiModelState.filter;
   aiModelState.open = true;
   dropdown.hidden = false;
@@ -168,9 +181,10 @@ function renderModelSelect(models, provider, selectedModel) {
   if (!input) return;
   var current = typeof selectedModel === 'string' ? selectedModel : input.value.trim();
   if (!current) current = defaultModelFor(provider);
-  var remoteModels = models && models.length ? models.slice() : (AI_MODEL_CACHE[provider] || []).slice();
+  var cacheKey = aiModelCacheKey(provider);
+  var remoteModels = models && models.length ? models.slice() : (AI_MODEL_CACHE[cacheKey] || []).slice();
   if (models && models.length) {
-    AI_MODEL_CACHE[provider] = remoteModels.slice().sort();
+    AI_MODEL_CACHE[cacheKey] = remoteModels.slice().sort();
     try { localStorage.setItem('miannian_ai_model_cache', JSON.stringify(AI_MODEL_CACHE)); } catch (e) {}
   }
   var seen = {};
@@ -182,6 +196,7 @@ function renderModelSelect(models, provider, selectedModel) {
     ids.push(id);
   });
   aiModelState.models = ids;
+  aiModelState.cacheKey = cacheKey;
   input.value = current;
   closeAIModelDropdown();
   renderModelList();
