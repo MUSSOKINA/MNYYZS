@@ -1,13 +1,20 @@
 # MN预约助手 · 网页版 + 套餐方案库
 
+## V3.0.1 安装包下载（最新热修复）
+
+- [Windows x64 安装包（未签名）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/MN-yuyuezhushou-v3.0.1.exe)
+- [Android APK（Debug 签名测试包）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/MN-yuyuezhushou-v3.0.1-debug.apk)
+- [SHA256 校验文件](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/SHA256SUMS.txt)
+- [查看 V3.0.1 Release 全部说明](https://github.com/MUSSOKINA/MNYYZS/releases/tag/v3.0.1)
+
+> V3.0.1 修复：结构化表单（【健康顾问】：XXX 格式）中销售（部门1）字段误取问题。Windows 未签名，Android 为 Debug 签名测试包。
+
 ## V3.0 安装包下载
 
 - [Windows x64 安装包（未签名）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/MN-yuyuezhushou-v3.0.0.exe)
 - [Android APK（Debug 签名测试包）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/MN-yuyuezhushou-v3.0.0-debug.apk)
 - [SHA256 校验文件](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.0/SHA256SUMS.txt)
 - [查看 V3.0 Release 全部说明](https://github.com/MUSSOKINA/MNYYZS/releases/tag/v3.0.0)
-
-> Windows 与 Android 安装包均使用与网页版一致的 V3.0 功能源码。Android 当前发布的是 Debug 签名测试包。
 
 ## 网页版（PWA）
 
