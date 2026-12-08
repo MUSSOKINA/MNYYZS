@@ -1,13 +1,22 @@
 # MN预约助手 · 网页版 + 套餐方案库
 
-## V3.0.1 安装包下载（最新热修复）
+## V3.0.2 安装包下载（最新）
+
+- [Windows x64 安装包（未签名）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.2/MN-yuyuezhushou-v3.0.2.exe)
+- [Android APK（Debug 签名测试包）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.2/MN-yuyuezhushou-v3.0.2-debug.apk)
+- [SHA256 校验文件](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.2/SHA256SUMS.txt)
+- [查看 V3.0.2 Release 全部说明](https://github.com/MUSSOKINA/MNYYZS/releases/tag/v3.0.2)
+
+> V3.0.2 修复：老用户默认方案自动迁移到「2627年双节联动」。Windows 未签名，Android 为 Debug 签名测试包。
+
+## V3.0.1 安装包下载
 
 - [Windows x64 安装包（未签名）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/MN-yuyuezhushou-v3.0.1.exe)
 - [Android APK（Debug 签名测试包）](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/MN-yuyuezhushou-v3.0.1-debug.apk)
 - [SHA256 校验文件](https://github.com/MUSSOKINA/MNYYZS/releases/download/v3.0.1/SHA256SUMS.txt)
 - [查看 V3.0.1 Release 全部说明](https://github.com/MUSSOKINA/MNYYZS/releases/tag/v3.0.1)
 
-> V3.0.1 修复：结构化表单（【健康顾问】：XXX 格式）中销售（部门1）字段误取问题。Windows 未签名，Android 为 Debug 签名测试包。
+> V3.0.1 修复：结构化表单（【健康顾问】：XXX 格式）中销售（部门1）字段误取问题。
 
 ## V3.0 安装包下载
 
